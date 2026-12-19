@@ -1,0 +1,39 @@
+# Copy this job into your own workflow after installing ImpactGraph in CI.
+name: Architecture resilience checks
+
+on:
+  pull_request:
+    paths:
+      - "architecture/**"
+      - "resilience/**"
+      - ".github/workflows/resilience.yml"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  resilience:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ImpactGraph
+        run: pip install "git+https://github.com/danimm09/impactgraph.git"
+      - name: Validate architecture
+        run: impactgraph validate architecture/impactgraph.yaml
+      - name: Run resilience contracts
+        run: >-
+          impactgraph check
+          --model architecture/impactgraph.yaml
+          --policies resilience/policies.yaml
+          --scenarios resilience/scenarios
+          --sarif-output impactgraph.sarif
+      - name: Upload resilience findings
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: impactgraph.sarif
+          category: impactgraph-resilience

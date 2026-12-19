@@ -1,0 +1,31 @@
+name: Bug report
+description: Report an incorrect model validation or simulation result.
+labels: [bug]
+body:
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: Include expected component states and dependency semantics.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Paste a minimal architecture and scenario. Remove secrets and sensitive topology data.
+      render: yaml
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ImpactGraph version
+    validations:
+      required: true

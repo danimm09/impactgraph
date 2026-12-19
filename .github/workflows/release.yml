@@ -1,0 +1,45 @@
+name: Build release artifacts
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools
+        run: uv sync --extra web --extra dev
+      - name: Run test suite
+        run: uv run pytest --cov=impactgraph_resilience --cov-report=term-missing
+      - name: Build Python distributions
+        run: uv build
+      - name: Verify distribution contents
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          wheel = next(Path("dist").glob("*.whl"))
+          with ZipFile(wheel) as archive:
+              names = archive.namelist()
+          required = [
+              "impactgraph_resilience/resources/examples/ecommerce/impactgraph.yaml",
+              "impactgraph_resilience/resources/schemas/architecture.schema.json",
+          ]
+          missing = [item for item in required if item not in names]
+          if missing:
+              raise SystemExit(f"Wheel is missing bundled resources: {missing}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: impactgraph-python-distributions
+          path: dist/*

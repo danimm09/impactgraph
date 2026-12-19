@@ -1,0 +1,119 @@
+version: 1
+system:
+  id: ecommerce-platform
+  name: E-Commerce Platform
+  description: Example multi-service commerce architecture used by ImpactGraph demos.
+failure_domains:
+  - id: cloud:example-cloud
+    kind: provider
+  - id: region:region-a
+    kind: region
+    parent_id: cloud:example-cloud
+  - id: zone:zone-a
+    kind: zone
+    parent_id: region:region-a
+  - id: zone:zone-b
+    kind: zone
+    parent_id: region:region-a
+  - id: provider:primary
+    kind: provider
+  - id: provider:backup
+    kind: provider
+
+components:
+  - id: api-gateway
+    name: API Gateway
+    kind: gateway
+    criticality: critical
+    failure_domains: [zone:zone-a]
+    description: Public entry point for application requests.
+  - id: identity-service
+    name: Identity Service
+    kind: service
+    criticality: critical
+    failure_domains: [zone:zone-a]
+  - id: catalog-service
+    name: Catalog Service
+    kind: service
+    criticality: high
+    failure_domains: [zone:zone-b]
+  - id: redis-cache
+    name: Redis Cache
+    kind: cache
+    criticality: medium
+    failure_domains: [zone:zone-b]
+  - id: checkout-service
+    name: Checkout Service
+    kind: service
+    criticality: critical
+    failure_domains: [zone:zone-a]
+  - id: payment-primary
+    name: Primary Payment Provider
+    kind: external
+    criticality: critical
+    failure_domains: [provider:primary]
+  - id: payment-backup
+    name: Backup Payment Provider
+    kind: external
+    criticality: high
+    failure_domains: [provider:backup]
+  - id: orders-db-primary
+    name: Orders Database Primary
+    kind: database
+    criticality: critical
+    failure_domains: [zone:zone-a]
+  - id: orders-db-replica
+    name: Orders Database Replica
+    kind: database
+    criticality: high
+    failure_domains: [zone:zone-b]
+  - id: browse-capability
+    name: Browse Products
+    kind: capability
+    criticality: high
+  - id: login-capability
+    name: Sign In
+    kind: capability
+    criticality: critical
+  - id: purchase-capability
+    name: Complete Purchase
+    kind: capability
+    criticality: critical
+
+dependency_groups:
+  - id: gateway-identity
+    consumer: api-gateway
+    providers: [identity-service]
+    mode: all
+    on_below_threshold: fail_closed
+  - id: catalog-cache
+    consumer: catalog-service
+    providers: [redis-cache]
+    mode: optional
+    on_below_threshold: degrade
+  - id: checkout-payments
+    consumer: checkout-service
+    providers: [payment-primary, payment-backup]
+    mode: any
+    on_below_threshold: fail_closed
+  - id: checkout-orders-storage
+    consumer: checkout-service
+    providers: [orders-db-primary, orders-db-replica]
+    mode: quorum
+    min_available: 1
+    on_below_threshold: fail_closed
+  - id: browse-requirements
+    consumer: browse-capability
+    providers: [api-gateway, catalog-service]
+    mode: all
+    on_below_threshold: fail_closed
+  - id: login-requirements
+    consumer: login-capability
+    providers: [api-gateway, identity-service]
+    mode: all
+    on_below_threshold: fail_closed
+  - id: purchase-requirements
+    consumer: purchase-capability
+    providers: [api-gateway, checkout-service]
+    mode: all
+    on_below_threshold: fail_closed

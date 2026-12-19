@@ -1,0 +1,9 @@
+version: 1
+scenario:
+  id: payment-provider-outage
+  name: Primary payment provider outage
+  description: The primary payment provider is unavailable; the backup can still accept traffic.
+faults:
+  - target: payment-primary
+    state: UNAVAILABLE
+    reason: Simulated third-party provider outage.

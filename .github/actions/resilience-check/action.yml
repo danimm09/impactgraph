@@ -1,0 +1,107 @@
+name: ImpactGraph Resilience Check
+description: Run ImpactGraph resilience contracts, publish a job summary, and optionally upload SARIF.
+author: ImpactGraph Contributors
+inputs:
+  architecture:
+    description: Path to the ImpactGraph architecture YAML.
+    required: true
+  policies:
+    description: Path to the resilience policy YAML.
+    required: true
+  scenarios:
+    description: Directory containing scenario YAML.
+    required: true
+  python-version:
+    description: Python version used to install and run ImpactGraph.
+    required: false
+    default: "3.12"
+  impactgraph-ref:
+    description: Git ref (tag, branch, or SHA) of the ImpactGraph repository to install.
+    required: false
+    default: "v0.2.0"
+  sarif-output:
+    description: Path where the SARIF report will be written.
+    required: false
+    default: "impactgraph.sarif"
+  upload-sarif:
+    description: "Upload the generated SARIF report to GitHub code scanning (requires security-events: write)."
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install ImpactGraph
+      shell: bash
+      env:
+        IMPACTGRAPH_REF: ${{ inputs.impactgraph-ref }}
+      run: python -m pip install "git+https://github.com/danimm09/impactgraph.git@${IMPACTGRAPH_REF}"
+    - name: Run resilience contracts and create reports
+      shell: bash
+      env:
+        IMPACTGRAPH_ARCHITECTURE: ${{ inputs.architecture }}
+        IMPACTGRAPH_POLICIES: ${{ inputs.policies }}
+        IMPACTGRAPH_SCENARIOS: ${{ inputs.scenarios }}
+        IMPACTGRAPH_REPORT: ${{ runner.temp }}/impactgraph-contract-report.json
+        IMPACTGRAPH_SARIF: ${{ inputs.sarif-output }}
+      run: |
+        set +e
+        impactgraph check \
+          --model "$IMPACTGRAPH_ARCHITECTURE" \
+          --policies "$IMPACTGRAPH_POLICIES" \
+          --scenarios "$IMPACTGRAPH_SCENARIOS" \
+          --output "$IMPACTGRAPH_REPORT" \
+          --sarif-output "$IMPACTGRAPH_SARIF"
+        status=$?
+        set -e
+        python - "$IMPACTGRAPH_REPORT" "$GITHUB_STEP_SUMMARY" "$IMPACTGRAPH_SARIF" "$status" <<'PY'
+        import json
+        import sys
+        from pathlib import Path
+
+        report_path = Path(sys.argv[1])
+        summary_path = Path(sys.argv[2])
+        sarif_path = Path(sys.argv[3])
+        exit_status = int(sys.argv[4])
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        summary = report["summary"]
+        results = report["results"]
+        failed = [item for item in results if item["status"] == "FAIL"]
+
+        lines = [
+            "## ImpactGraph resilience contracts",
+            "",
+            f"**{summary['passed']} passed · {summary['failed']} failed · {summary['total']} total**",
+            "",
+            "| Policy | Scenario | Status | Explanation |",
+            "|---|---|---|---|",
+        ]
+        for item in results:
+            explanation = str(item["explanation"]).replace("|", "\\|").replace("\n", " ")
+            lines.append(
+                f"| `{item['policy_id']}` | `{item['scenario_id']}` | **{item['status']}** | {explanation} |"
+            )
+        with summary_path.open("a", encoding="utf-8") as summary_file:
+            summary_file.write("\n".join(lines) + "\n")
+
+        def command_escape(value: str) -> str:
+            return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+        for item in failed:
+            message = f"{item['scenario_id']}: {item['explanation']}"
+            print(
+                f"::error title=ImpactGraph policy {command_escape(item['policy_id'])}::"
+                f"{command_escape(message)}"
+            )
+        print(f"ImpactGraph SARIF report: {sarif_path}")
+        sys.exit(exit_status)
+        PY
+    - name: Upload SARIF to GitHub code scanning
+      if: ${{ always() && inputs.upload-sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-output }}
+        category: impactgraph-resilience

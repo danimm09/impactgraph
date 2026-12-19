@@ -1,0 +1,19 @@
+name: sample-commerce
+services:
+  api:
+    image: example/api:latest
+    depends_on:
+      database:
+        condition: service_healthy
+      cache:
+        condition: service_started
+    networks: [frontend, backend]
+  database:
+    image: postgres:16
+    networks: [backend]
+  cache:
+    image: redis:7
+    networks: [backend]
+networks:
+  frontend: {}
+  backend: {}

@@ -1,0 +1,14 @@
+version: 1
+policies:
+  - id: checkout-survives-single-provider-failure
+    description: A single payment provider outage must not make purchase unavailable.
+    target: purchase-capability
+    scenarios:
+      - payment-provider-outage
+    maximum_state: DEGRADED
+  - id: sign-in-independent-of-cache
+    description: Cache loss must not affect sign-in.
+    target: login-capability
+    scenarios:
+      - redis-outage
+    maximum_state: HEALTHY

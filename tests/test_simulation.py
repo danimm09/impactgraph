@@ -1,0 +1,93 @@
+from pathlib import Path
+
+from impactgraph_resilience.loader import load_scenario
+from impactgraph_resilience.models import Architecture, Scenario
+from impactgraph_resilience.simulation import SimulationEngine
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def scenario(name: str):
+    return load_scenario(ROOT / f"examples/ecommerce/scenarios/{name}.yaml")
+
+
+def test_payment_provider_outage_degrades_not_disables_purchase(ecommerce_architecture):
+    result = SimulationEngine(ecommerce_architecture).run(scenario("payment-provider-outage"))
+    assert result.states["payment-primary"] == "UNAVAILABLE"
+    assert result.states["payment-backup"] == "HEALTHY"
+    assert result.states["checkout-service"] == "DEGRADED"
+    assert result.states["purchase-capability"] == "DEGRADED"
+
+
+def test_cache_outage_does_not_affect_sign_in(ecommerce_architecture):
+    result = SimulationEngine(ecommerce_architecture).run(scenario("redis-outage"))
+    assert result.states["catalog-service"] == "DEGRADED"
+    assert result.states["browse-capability"] == "DEGRADED"
+    assert result.states["login-capability"] == "HEALTHY"
+
+
+def test_failure_domain_marks_every_component_in_domain(ecommerce_architecture):
+    result = SimulationEngine(ecommerce_architecture).run(scenario("zone-a-outage"))
+    assert result.states["orders-db-primary"] == "UNAVAILABLE"
+    assert result.states["orders-db-replica"] == "HEALTHY"
+    assert result.states["api-gateway"] == "UNAVAILABLE"
+    assert result.states["checkout-service"] == "UNAVAILABLE"
+    assert result.states["purchase-capability"] == "UNAVAILABLE"
+
+
+def test_fail_open_keeps_consumer_state_healthy():
+    architecture = Architecture.model_validate({
+        "version": 1,
+        "components": [{"id": "consumer"}, {"id": "provider"}],
+        "dependency_groups": [{
+            "id": "optional-service", "consumer": "consumer", "providers": ["provider"],
+            "mode": "all", "on_below_threshold": "fail_open",
+        }],
+    })
+    scenario_model = Scenario.model_validate({
+        "version": 1, "scenario": {"id": "s"},
+        "faults": [{"target": "provider", "state": "UNAVAILABLE"}],
+    })
+    result = SimulationEngine(architecture).run(scenario_model)
+    assert result.states["consumer"] == "HEALTHY"
+
+
+def test_all_dependency_propagates_degraded_as_degraded_not_unavailable():
+    architecture = Architecture.model_validate({
+        "version": 1,
+        "components": [{"id": "consumer"}, {"id": "provider"}],
+        "dependency_groups": [{"id": "g", "consumer": "consumer", "providers": ["provider"], "mode": "all"}],
+    })
+    scenario_model = Scenario.model_validate({
+        "version": 1, "scenario": {"id": "s"},
+        "faults": [{"target": "provider", "state": "DEGRADED"}],
+    })
+    result = SimulationEngine(architecture).run(scenario_model)
+    assert result.states["consumer"] == "DEGRADED"
+
+
+def test_multiple_failures_are_applied_deterministically(ecommerce_architecture):
+    payload = {
+        "version": 1,
+        "scenario": {"id": "two-faults"},
+        "faults": [
+            {"target": "payment-primary", "state": "UNAVAILABLE"},
+            {"target": "redis-cache", "state": "UNAVAILABLE"},
+        ],
+    }
+    first = SimulationEngine(ecommerce_architecture).run(Scenario.model_validate(payload)).to_dict()
+    second = SimulationEngine(ecommerce_architecture).run(Scenario.model_validate(payload)).to_dict()
+    assert first == second
+
+
+def test_unknown_fault_target_fails_clearly(ecommerce_architecture):
+    scenario_model = Scenario.model_validate({
+        "version": 1, "scenario": {"id": "bad"},
+        "faults": [{"target": "not-real", "state": "UNAVAILABLE"}],
+    })
+    try:
+        SimulationEngine(ecommerce_architecture).run(scenario_model)
+    except ValueError as exc:
+        assert "unknown target" in str(exc)
+    else:
+        raise AssertionError("Expected unknown fault target to fail")

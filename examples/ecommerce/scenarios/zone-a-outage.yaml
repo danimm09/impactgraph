@@ -1,0 +1,10 @@
+version: 1
+scenario:
+  id: zone-a-outage
+  name: Availability zone A outage
+  description: Every component explicitly assigned to zone-a becomes unavailable.
+faults:
+  - target: zone:zone-a
+    target_type: failure_domain
+    state: UNAVAILABLE
+    reason: Simulated loss of availability zone A.

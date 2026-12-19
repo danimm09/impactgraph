@@ -1,0 +1,381 @@
+{
+  "$defs": {
+    "Component": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "kind": {
+          "default": "service",
+          "enum": [
+            "service",
+            "gateway",
+            "database",
+            "cache",
+            "queue",
+            "external",
+            "load_balancer",
+            "region",
+            "availability_zone",
+            "capability",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "criticality": {
+          "default": "medium",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "title": "Criticality",
+          "type": "string"
+        },
+        "failure_domain": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Domain"
+        },
+        "failure_domains": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Failure Domains",
+          "type": "array"
+        },
+        "initial_state": {
+          "$ref": "#/$defs/State",
+          "default": "HEALTHY"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Tags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Component",
+      "type": "object"
+    },
+    "DependencyGroup": {
+      "additionalProperties": false,
+      "description": "A consumer's logical requirement over one or more providers.",
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "consumer": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Consumer",
+          "type": "string"
+        },
+        "providers": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 1000,
+          "minItems": 1,
+          "title": "Providers",
+          "type": "array"
+        },
+        "mode": {
+          "default": "all",
+          "enum": [
+            "all",
+            "any",
+            "quorum",
+            "optional"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "min_available": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Available"
+        },
+        "on_below_threshold": {
+          "anyOf": [
+            {
+              "enum": [
+                "fail_closed",
+                "degrade",
+                "fail_open"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "On Below Threshold"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "provenance": {
+          "default": "declared",
+          "enum": [
+            "declared",
+            "imported",
+            "observed",
+            "inferred"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence"
+        }
+      },
+      "required": [
+        "id",
+        "consumer",
+        "providers"
+      ],
+      "title": "DependencyGroup",
+      "type": "object"
+    },
+    "FailureDomain": {
+      "additionalProperties": false,
+      "description": "A hierarchical infrastructure fault boundary.",
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "default": "custom",
+          "enum": [
+            "provider",
+            "region",
+            "zone",
+            "cluster",
+            "host",
+            "storage",
+            "network",
+            "custom"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "FailureDomain",
+      "type": "object"
+    },
+    "State": {
+      "description": "Named component state. Ordering is defined by STATE_RANK.",
+      "enum": [
+        "HEALTHY",
+        "DEGRADED",
+        "UNAVAILABLE"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "SystemMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        }
+      },
+      "title": "SystemMetadata",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "system": {
+      "$ref": "#/$defs/SystemMetadata"
+    },
+    "components": {
+      "items": {
+        "$ref": "#/$defs/Component"
+      },
+      "maxItems": 10000,
+      "minItems": 1,
+      "title": "Components",
+      "type": "array"
+    },
+    "dependency_groups": {
+      "items": {
+        "$ref": "#/$defs/DependencyGroup"
+      },
+      "maxItems": 50000,
+      "title": "Dependency Groups",
+      "type": "array"
+    },
+    "failure_domains": {
+      "items": {
+        "$ref": "#/$defs/FailureDomain"
+      },
+      "maxItems": 5000,
+      "title": "Failure Domains",
+      "type": "array"
+    }
+  },
+  "required": [
+    "components"
+  ],
+  "title": "Architecture",
+  "type": "object"
+}
