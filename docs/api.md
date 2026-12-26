@@ -1,0 +1,85 @@
+# Local API reference
+
+Start the API for the local web workbench:
+
+```bash
+impactgraph serve --model examples/ecommerce/impactgraph.yaml --host 127.0.0.1 --port 8000
+```
+
+Interactive OpenAPI documentation is available at `http://127.0.0.1:8000/docs` in loopback mode.
+
+## Endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/health` | Process status and API version. Public even when bearer authentication is enabled. |
+| `GET` | `/api/v1/architecture` | Current validated architecture. |
+| `GET` | `/api/v1/analysis` | Structural findings, isolated component outages, and declared failure-domain outage analysis. |
+| `GET` | `/api/v1/components/{component_id}` | Component details, its dependency groups, and modeled consumers. |
+| `POST` | `/api/v1/simulate` | Strictly validated deterministic scenario. |
+| `POST` | `/api/v1/diff` | Structural and common single-fault comparison of two architecture models. |
+| `POST` | `/api/v1/cut-sets?max_order=3&max_scenarios=2000&max_combinations=20000` | Bounded enumeration of minimal component-failure sets for critical capabilities. |
+
+## `POST /api/v1/simulate`
+
+Accepts a strict scenario document:
+
+```json
+{
+  "version": 1,
+  "scenario": { "id": "provider-outage", "name": "Primary provider outage" },
+  "faults": [
+    {
+      "target": "payment-primary",
+      "target_type": "component",
+      "state": "UNAVAILABLE",
+      "reason": "Simulated provider outage"
+    }
+  ]
+}
+```
+
+Pydantic validates request structure and unknown fields. Unknown scenario targets and unsupported cyclic simulations return HTTP 400; malformed payloads return HTTP 422. Scenarios are limited to 100 injected faults through the API. An empty `faults` array returns the baseline propagation result.
+
+## `POST /api/v1/diff`
+
+Accepts two full architecture models:
+
+```json
+{
+  "before": { "version": 1, "components": [{ "id": "api" }], "dependency_groups": [] },
+  "after": { "version": 1, "components": [{ "id": "api" }, { "id": "cache" }], "dependency_groups": [] }
+}
+```
+
+Returns structural changes to components, dependency groups, and failure-domain hierarchy, plus common single-component and inherited failure-domain outage resilience comparisons. Top-level request fields are strict. Both architectures are checked against API component, group, edge, and failure-domain limits.
+
+## `POST /api/v1/cut-sets`
+
+The query parameters are bounded: `max_order` must be 1–4 and `max_scenarios` must be 1–5,000 and `max_combinations` must be 1–50,000. The response includes both budgets and the number of candidates visited. The response includes `supported`, `complete`, scenario count, candidate count, baseline-unavailable capabilities, inclusion-minimal sets, structural failure-importance signals, and assumptions. `complete: false` means either the scenario or candidate-combination budget was exhausted; partial results must not be presented as a complete inventory. Cyclic models return an unsupported report.
+
+## Resource and concurrency limits
+
+The API rejects request bodies larger than 2 MiB, limits body-read time, and permits at most two concurrent expensive analysis/simulation requests. Loaded models and diff payloads are bounded to 2,500 components, 10,000 dependency groups, 25,000 provider references, and 5,000 failure domains. The cut-set endpoint has additional order, simulation, and candidate-combination budgets. These are defensive defaults for the built-in workbench API, not a promise that every model at the limit will complete quickly.
+
+## Authentication and remote binding
+
+Loopback mode (`127.0.0.1` or `localhost`) is intended for local development and does not require a bearer token. The API does not provide user accounts, sessions, role-based access, or multi-user collaboration.
+
+Remote binding is deliberately opt-in:
+
+```bash
+# Generate a high-entropy token; keep it in a secret manager or protected environment.
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+
+# Set IMPACTGRAPH_API_TOKEN in the server process environment, then:
+impactgraph serve --model architecture.yaml --host 0.0.0.0 --allow-remote
+```
+
+When remote binding is enabled, API data routes require `Authorization: Bearer <token>`. Health remains public. Interactive docs and the OpenAPI schema are disabled in this mode. Terminate TLS at a trusted reverse proxy and add network access controls, rate limiting, and operational monitoring. The built-in bearer token is a basic service credential, not a complete internet-facing identity system.
+
+**Do not place the server token in a `VITE_*` variable or any browser bundle.** Vite exposes those variables to every browser user. The included browser workbench intentionally does not embed bearer credentials. Remote browser access should use a same-origin authenticated reverse proxy/session, not a compiled shared secret.
+
+## Dependency provenance
+
+Architecture responses include `provenance` and optional `evidence` on each dependency group. `declared` is the default. Imported, observed, or inferred relationships are surfaced by analysis as review findings. Provenance does not silently change simulation semantics.

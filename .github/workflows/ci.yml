@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: impactgraph-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: uv sync --extra web --extra dev
+      - name: Run tests with coverage report
+        run: uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=75
+      - name: Lint
+        run: uv run ruff check src tests
+      - name: Verify generated JSON schemas
+        run: uv run python scripts/generate_schemas.py --check
+      - name: Audit Python dependencies
+        run: uv run pip-audit
+      - name: Build Python distributions
+        if: matrix.python-version == '3.12'
+        run: uv build
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package.json
+      - name: Install dependencies
+        working-directory: web
+        run: npm install --no-audit --no-fund
+      - name: Test frontend helpers and API client
+        working-directory: web
+        run: npm run test
+      - name: Type check
+        working-directory: web
+        run: npm run typecheck
+      - name: Build
+        working-directory: web
+        run: npm run build

@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use ImpactGraph in research or a project, please cite this repository."
+title: "ImpactGraph Resilience"
+version: 0.3.0a1
+type: software
+license: MIT
+repository-code: "https://github.com/danimm09/impactgraph"
+abstract: "A local-first architecture resilience engine for deterministic static failure simulation, causal traces, resilience contracts, and architecture diff, bounded minimal cut-set analysis, and model-quality analysis."
+authors:
+  - family-names: "ImpactGraph Contributors"

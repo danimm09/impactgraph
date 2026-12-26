@@ -1,0 +1,151 @@
+{
+  "$defs": {
+    "ResiliencePolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        },
+        "scenarios": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 500,
+          "minItems": 1,
+          "title": "Scenarios",
+          "type": "array"
+        },
+        "maximum_state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/State"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "must_remain_healthy": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10000,
+          "title": "Must Remain Healthy",
+          "type": "array"
+        },
+        "must_remain_available": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10000,
+          "title": "Must Remain Available",
+          "type": "array"
+        },
+        "must_not_be_unavailable": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10000,
+          "title": "Must Not Be Unavailable",
+          "type": "array"
+        },
+        "maximum_affected_components": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum Affected Components"
+        },
+        "maximum_unavailable_components": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum Unavailable Components"
+        }
+      },
+      "required": [
+        "id",
+        "scenarios"
+      ],
+      "title": "ResiliencePolicy",
+      "type": "object"
+    },
+    "State": {
+      "description": "Named component state. Ordering is defined by STATE_RANK.",
+      "enum": [
+        "HEALTHY",
+        "DEGRADED",
+        "UNAVAILABLE"
+      ],
+      "title": "State",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "policies": {
+      "items": {
+        "$ref": "#/$defs/ResiliencePolicy"
+      },
+      "minItems": 1,
+      "title": "Policies",
+      "type": "array"
+    }
+  },
+  "required": [
+    "policies"
+  ],
+  "title": "PolicyFile",
+  "type": "object"
+}

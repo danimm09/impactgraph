@@ -1,0 +1,66 @@
+# Changelog
+
+All notable changes to ImpactGraph Resilience are documented here.
+
+## [0.3.0a1] - 2026-12-26
+
+### Added
+
+- Immutable per-analysis `ArchitectureIndex` for component/domain maps, consumer/provider adjacency, dependency groups, and inherited failure-domain memberships.
+- Bounded exact enumeration of inclusion-minimal component outage sets for critical capabilities (`impactgraph cut-sets` and `POST /api/v1/cut-sets`).
+- Structural failure-importance signals based on participation in minimal cut sets; no probabilities or risk likelihoods are inferred.
+- Model-quality findings for unplaced high/critical components, isolated components, unused domains, and baseline capability status.
+- Docker Compose import-review JSON report and metadata tags for volume references, healthcheck presence, and declared replicas.
+- API request-size, body-read-time, model-size, expensive-request-concurrency, and injected-fault limits.
+- Optional bearer-token protection for remote API binds; remote mode disables interactive docs and the OpenAPI schema.
+- Persistent Cytoscape instance, explicit dependency-group nodes, topology-only layout refreshes, filter/search updates without relayout, and accessible component/group navigation.
+- Frontend API timeouts, cancellation, structured HTTP errors, response content-type checks, and client contract tests.
+- Additional test coverage for minimal cut sets, index reuse, path reconstruction, remote auth, request limits, and import review.
+
+### Changed
+
+- Graph traversal `find_path` reconstructs a path once from parent pointers rather than copying path arrays into the BFS queue.
+- Simulation and critical-closure analysis reuse a per-run immutable architecture index.
+- API health and package metadata report version `0.3.0a1`.
+- Remote bearer credentials are never compiled into Vite browser bundles.
+- Dependabot groups compatible minor/patch updates to reduce fragmented update PRs.
+
+### Scope and limitations
+
+- Cut-set search covers component-level `UNAVAILABLE` faults only; failure-domain outages remain separate. Results are exact only within the model, selected maximum order, and scenario budget.
+- The frontend lockfile and full browser build must be generated/verified in a network-enabled environment before publishing a release.
+- Remote deployment still requires TLS, reverse-proxy authentication/session controls for browser clients, network restrictions, and operational monitoring.
+
+## [0.2.0] - 2026-12-19
+
+### Added
+
+- Provider-first topological simulation for deterministic, order-independent DAG evaluation.
+- Explicit rejection of cyclic simulations when the configured policies cannot guarantee a unique fixed point.
+- Causal trace event IDs, root fault IDs, and upstream event references.
+- SARIF 2.1.0 contract-report export through `impactgraph check --sarif-output`.
+- Explicit hierarchical failure-domain entities, parent-outage inheritance, and legacy flat-membership compatibility.
+- Exhaustive declared-domain outage simulations, including quorum common-cause failures and unknown-placement findings.
+- Architecture Diff Engine, conservative Docker Compose importer, dependency provenance, reusable GitHub Actions composite action, typed API payloads, and packaged example/schema resources.
+- Expanded CLI, API, workbench, and regression tests.
+
+### Changed
+
+- Single simulation complexity is linear for acyclic models; repeated full-graph fixed-point scans were removed.
+- Cycle documentation now accurately reflects that cycles are detected but not simulated.
+
+### Limitations
+
+- No temporal recovery, retries, circuit-breaker timing, latency, throughput, or capacity simulation.
+- No production telemetry ingestion or real chaos execution.
+- The frontend is distributed as source and must be built separately.
+
+## [0.1.0] - 2026-12-19
+
+### Added
+
+- Initial typed architecture, scenario, and resilience-policy models.
+- YAML loader and JSON Schema exports.
+- Dependency groups: `all`, `any`, `quorum`, and `optional`.
+- Component and failure-domain fault injection.
+- CLI, local API, React/Cytoscape workbench, example architecture, tests, and CI.

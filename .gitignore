@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Frontend
+node_modules/
+web/node_modules/
+web/dist/
+
+# Local outputs
+.impactgraph/
+*.report.json
+*.report.html
+*.report.md
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+.coverage
+htmlcov/
+.hypothesis/
+benchmark-results/
+
+build/
+dist/
+*.whl

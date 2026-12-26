@@ -1,0 +1,39 @@
+# Roadmap
+
+This roadmap distinguishes shipped functionality from ideas. A roadmap item is not implemented merely because it appears here.
+
+## v0.3 — static analysis and workbench improvements (alpha)
+
+- [x] Typed architecture, scenario, and resilience-policy models.
+- [x] Duplicate-key rejecting YAML parsing and bounded input size/depth.
+- [x] DAG-based, provider-first deterministic propagation and explicit cycle rejection.
+- [x] Causal trace IDs and root-cause links.
+- [x] Hierarchical failure-domain entities and inherited ancestor outages.
+- [x] Single-component and declared-domain outage analysis.
+- [x] Aggregate resilience contract assertions and architecture diff.
+- [x] Dependency provenance metadata and evidence requirements.
+- [x] Conservative Docker Compose importer with human-readable review report.
+- [x] Immutable per-analysis graph indexes and optimized BFS path reconstruction.
+- [x] Bounded minimal component cut-set enumeration with inclusion-minimal pruning and explicit incomplete-result semantics.
+- [x] Structural failure-importance signals without probability claims.
+- [x] Model-quality findings for unplaced critical components, isolated components, and unused domains.
+- [x] API request/model/concurrency bounds and optional bearer-token protection for remote data routes.
+- [x] Persistent Cytoscape graph, explicit dependency-group nodes, filter updates without relayout, and accessible graph navigator.
+- [x] Frontend API timeout/cancellation/error handling and utility tests.
+- [x] Package examples, generated JSON schemas, reusable GitHub Actions integration, and regression tests.
+
+## Future work
+
+- [ ] Kubernetes and Terraform importers with provenance and explicit review reports.
+- [ ] Importer SDK and plugin contract.
+- [ ] Scenario editor with save/export flow in the web UI.
+- [ ] Local simulation history and comparison of saved runs.
+- [ ] Graph clustering, minimap, path highlighting, and large-graph viewport controls.
+- [ ] Failure-domain hierarchy editor and edge-failure injection.
+- [ ] Incremental analysis cache keyed by architecture/scenario hashes.
+- [ ] Runtime observation adapters with bounded time-window evidence.
+- [ ] Discrete-event simulation for recovery, latency, retries, circuit breakers, capacity, and queues.
+- [ ] Reproducible user-supplied Monte Carlo distributions without universal probability claims.
+- [ ] Stable public API and compatibility policy.
+- [ ] Cross-platform CI validation and independent semantics/security review.
+- [ ] Reproducible frontend lockfile and published web distribution.

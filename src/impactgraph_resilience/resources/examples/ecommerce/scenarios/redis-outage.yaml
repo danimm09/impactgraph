@@ -1,0 +1,9 @@
+version: 1
+scenario:
+  id: redis-outage
+  name: Redis cache outage
+  description: The cache is unavailable. Catalog should degrade, but sign-in must remain healthy.
+faults:
+  - target: redis-cache
+    state: UNAVAILABLE
+    reason: Simulated cache cluster outage.

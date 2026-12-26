@@ -1,0 +1,15 @@
+include README.md
+include LICENSE
+include CHANGELOG.md
+include ROADMAP.md
+include SECURITY.md
+recursive-include docs *.md
+recursive-include schemas *.json
+recursive-include examples *.yaml *.yml
+include src/impactgraph_resilience/py.typed
+
+recursive-include src/impactgraph_resilience/resources *.yaml *.json
+include THREAT_MODEL.md
+include CITATION.cff
+include RELEASE_AUDIT_0.3.0a1.md
+include RELEASE_CHECKLIST_0.3.0a1.md

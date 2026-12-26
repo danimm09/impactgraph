@@ -1,0 +1,113 @@
+{
+  "$defs": {
+    "Fault": {
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "target_type": {
+          "default": "component",
+          "enum": [
+            "component",
+            "failure_domain"
+          ],
+          "title": "Target Type",
+          "type": "string"
+        },
+        "state": {
+          "default": "UNAVAILABLE",
+          "enum": [
+            "DEGRADED",
+            "UNAVAILABLE"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "reason": {
+          "default": "Injected by scenario",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "title": "Fault",
+      "type": "object"
+    },
+    "ScenarioMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ScenarioMetadata",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "scenario": {
+      "$ref": "#/$defs/ScenarioMetadata"
+    },
+    "faults": {
+      "items": {
+        "$ref": "#/$defs/Fault"
+      },
+      "maxItems": 500,
+      "title": "Faults",
+      "type": "array"
+    }
+  },
+  "required": [
+    "scenario"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}
