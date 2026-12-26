@@ -12,13 +12,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "cytoscape": "3.30.4",
+    "cytoscape": "3.35.1",
     "lucide-react": "0.468.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
   "devDependencies": {
-    "@types/cytoscape": "3.21.9",
+    "@types/cytoscape": "3.31.0",
     "@types/node": "22.10.2",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
