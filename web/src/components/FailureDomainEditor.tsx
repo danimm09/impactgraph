@@ -95,6 +95,7 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
     setAnalysis(null)
     setSimulation(null)
     setObservations(null)
+    setObservations(null)
     setError(null)
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
@@ -332,12 +333,12 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
     <section className="panel domain-observability">
       <div className="panel-heading"><div><h2>Prometheus snapshot</h2><p>Import a static text exposition file or paste a snapshot. This does not connect to or poll a Prometheus server.</p></div><span className="small-chip">READ-ONLY</span></div>
       <div className="domain-observation-mapping">
-        <label>Component label<input value={componentLabel} maxLength={128} onChange={(event) => setComponentLabel(event.target.value)} /></label>
-        <label>State metric<input value={stateMetric} maxLength={256} onChange={(event) => setStateMetric(event.target.value)} /></label>
-        <label>Availability metric<input value={availabilityMetric} maxLength={256} onChange={(event) => setAvailabilityMetric(event.target.value)} /></label>
-        <label>Freshness window (ms)<input type="number" min={0} max={86_400_000} value={staleAfterMs} onChange={(event) => setStaleAfterMs(Number(event.target.value))} /></label>
+        <label>Component label<input value={componentLabel} maxLength={128} onChange={(event) => { setComponentLabel(event.target.value); setObservations(null) }} /></label>
+        <label>State metric<input value={stateMetric} maxLength={256} onChange={(event) => { setStateMetric(event.target.value); setObservations(null) }} /></label>
+        <label>Availability metric<input value={availabilityMetric} maxLength={256} onChange={(event) => { setAvailabilityMetric(event.target.value); setObservations(null) }} /></label>
+        <label>Freshness window (ms)<input type="number" min={0} max={86_400_000} value={staleAfterMs} onChange={(event) => { setStaleAfterMs(Number(event.target.value)); setObservations(null) }} /></label>
       </div>
-      <textarea className="domain-prometheus-text" rows={8} spellCheck={false} value={prometheusText} onChange={(event) => setPrometheusText(event.target.value)} placeholder={'# TYPE impactgraph_component_state gauge\nimpactgraph_component_state{impactgraph_component_id="database"} 2\nup{impactgraph_component_id="api"} 1'} />
+      <textarea className="domain-prometheus-text" rows={8} spellCheck={false} value={prometheusText} onChange={(event) => { setPrometheusText(event.target.value); setObservations(null) }} placeholder={'# TYPE impactgraph_component_state gauge\nimpactgraph_component_state{impactgraph_component_id="database"} 2\nup{impactgraph_component_id="api"} 1'} />
       <div className="domain-editor-actions">
         <button className="secondary-button" onClick={observeSnapshot} disabled={busy !== null || !prometheusText.trim()}>{busy === 'analysis' ? 'Importing…' : 'Import snapshot'}</button>
         <label className="secondary-button domain-import-button"><FileUp size={14} /> Load .txt<input type="file" accept=".txt,text/plain" onChange={importPrometheusFile} /></label>
