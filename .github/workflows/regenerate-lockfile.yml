@@ -1,0 +1,41 @@
+name: Regenerate frontend lockfile
+
+on:
+  push:
+    branches:
+      - quality-gate/phase5-release-hardening
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    if: github.actor == 'danimm09'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package.json
+      - name: Regenerate lockfile from package manifest
+        working-directory: web
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit only the generated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Lockfile already matches package.json."
+            exit 0
+          fi
+          git commit -m "build: regenerate npm lockfile with patched frontend tooling"
+          git pull --rebase origin quality-gate/phase5-release-hardening
+          git push origin HEAD:quality-gate/phase5-release-hardening
