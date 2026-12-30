@@ -61,6 +61,33 @@ describe('API client', () => {
     await assertion
   })
 
+  it('sends temporal scenarios to the temporal simulation endpoint', async () => {
+    const payload = {
+      version: 1 as const,
+      scenario: { id: 'api-timeline', name: 'API timeline' },
+      duration_ms: 1000,
+      sample_interval_ms: 500,
+      events: [
+        { at_ms: 100, action: 'inject' as const, target_type: 'component' as const, target: 'db' },
+        { at_ms: 900, action: 'recover' as const, target_type: 'component' as const, target: 'db' },
+      ],
+    }
+    const result = {
+      scenario: payload.scenario,
+      summary: { duration_ms: 1000, sample_interval_ms: 500, sample_count: 4, component_count: 1 },
+      samples: [],
+      duration_by_component_ms: { db: { HEALTHY: 200, DEGRADED: 0, UNAVAILABLE: 800 } },
+    }
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(result), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(api.temporalSimulate(payload)).resolves.toEqual(result)
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/v1/simulate/temporal')
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual(payload)
+  })
+
   it('propagates caller cancellation as AbortError', async () => {
     vi.stubGlobal('fetch', vi.fn((_url: RequestInfo | URL, init?: RequestInit) => new Promise((_resolve, reject) => {
       init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true })
