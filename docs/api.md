@@ -19,7 +19,8 @@ Interactive OpenAPI documentation is available at `http://127.0.0.1:8000/docs` i
 | `POST` | `/api/v1/simulate` | Strictly validated deterministic scenario. |
 | `POST` | `/api/v1/simulate/temporal` | Bounded deterministic fault/recovery timeline. |
 | `POST` | `/api/v1/analysis/model` | Analyze a client-supplied architecture draft without changing the server model. |
-| `POST` | `/api/v1/simulate/model` | Simulate a scenario against a client-supplied architecture draft. |
+| `POST` | `/api/v1/simulate/model` | Simulate a scenario against a client-supplied architecture draft, optionally using observed component states. |
+| `POST` | `/api/v1/observations/prometheus` | Import a bounded Prometheus text snapshot using explicit metric and label mappings. |
 | `POST` | `/api/v1/diff` | Structural and common single-fault comparison of two architecture models. |
 | `POST` | `/api/v1/cut-sets?max_order=3&max_scenarios=2000&max_combinations=20000` | Bounded enumeration of minimal component-failure sets for critical capabilities. |
 
