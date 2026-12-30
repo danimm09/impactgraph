@@ -227,3 +227,28 @@ h2 { font: 650 13px Inter, ui-sans-serif, sans-serif; margin-bottom: 5px; color:
 .graph-accessibility-pagination span { margin-right: auto; }
 .graph-accessibility-pagination button { width: auto; padding: 4px 7px; border: 1px solid #34445f; border-radius: 5px; background: #101a2a; color: #cbd7e8; font-size: 10px; }
 .graph-accessibility-pagination button:disabled { opacity: .4; cursor: not-allowed; }
+
+
+/* Keep the workbench layout stable while the graph chunk is loaded on demand. */
+.graph-loading {
+  width: 100%;
+  min-height: 350px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #8292a8;
+  background: radial-gradient(ellipse at center, rgba(44,76,91,.12), transparent 70%);
+  font-size: 10px;
+}
+.explorer-graph .graph-loading {
+  min-height: 470px;
+  height: min(65vh, 660px);
+}
+.result-graph .graph-loading {
+  min-height: 340px;
+  height: 340px;
+}
+@media (max-width: 560px) {
+  .graph-loading { min-height: 280px; }
+  .explorer-graph .graph-loading { min-height: 340px; height: 55vh; }
+}
