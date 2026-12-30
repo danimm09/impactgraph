@@ -33,7 +33,7 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 - [x] Timeline scenario editor with multiple fault windows, local save/load, JSON import/export, and bounded local run history.
 - [x] Comparison of saved timeline runs with per-component state-duration deltas and architecture-snapshot compatibility checks.
 - [ ] Graph clustering, minimap, path highlighting, and large-graph viewport controls.
-- [ ] Failure-domain hierarchy editor in the web workbench (CLI/API timeline engine supports explicit dependency-edge faults).
+- [x] Failure-domain hierarchy editor with parent-cycle protection, component membership assignment, local draft persistence, JSON import/export, and draft analysis/simulation API endpoints.
 - [ ] Incremental analysis cache keyed by architecture/scenario hashes.
 - [ ] Runtime observation adapters with bounded time-window evidence.
 - [x] Bounded deterministic discrete-event fault/recovery timeline with dependency-edge injection, event-boundary sampling, and exact state dwell-time accounting.
