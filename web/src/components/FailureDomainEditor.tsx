@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import type { ChangeEvent } from 'react'
+import type { ChangeEvent } from 'react'
 import { Download, FileUp, Network, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { api } from '../lib/api'
-import type { Analysis, Architecture, FailureDomain, SimulationResult } from '../types'
+import type { Analysis, Architecture, FailureDomain, PrometheusObservationReport, SimulationResult, State } from '../types'
 
 const STORAGE_KEY = 'impactgraph-architecture-draft-v1'
 const domainKinds: FailureDomain['kind'][] = ['provider', 'region', 'zone', 'cluster', 'host', 'storage', 'network', 'custom']
@@ -71,6 +72,12 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
   const [busy, setBusy] = useState<'analysis' | 'simulation' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [prometheusText, setPrometheusText] = useState('')
+  const [observations, setObservations] = useState<PrometheusObservationReport | null>(null)
+  const [componentLabel, setComponentLabel] = useState('impactgraph_component_id')
+  const [stateMetric, setStateMetric] = useState('impactgraph_component_state')
+  const [availabilityMetric, setAvailabilityMetric] = useState('up')
+  const [staleAfterMs, setStaleAfterMs] = useState(300_000)
 
   const domains = draft.failure_domains || []
   const selectedDomain = domains.find((domain) => domain.id === selectedDomainId) || domains[0]
@@ -190,6 +197,47 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
     }
   }
 
+  const observeSnapshot = async () => {
+    if (!prometheusText.trim()) {
+      setError('Paste or import a Prometheus text snapshot first.')
+      return
+    }
+    setBusy('analysis')
+    setError(null)
+    setNotice(null)
+    try {
+      const report = await api.observePrometheus(draft, prometheusText, Date.now(), {
+        component_label: componentLabel,
+        state_metric_name: stateMetric,
+        availability_metric_name: availabilityMetric,
+        stale_after_ms: staleAfterMs,
+        state_values: { '0': 'HEALTHY', '1': 'DEGRADED', '2': 'UNAVAILABLE' },
+      })
+      setObservations(report)
+      setNotice('Snapshot imported. Only fresh, unambiguous mapped states will seed the next draft simulation.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not import Prometheus snapshot.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const importPrometheusFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+    try {
+      if (file.size > 4 * 1024 * 1024) throw new Error('Prometheus text file must be no larger than 4 MiB.')
+      setPrometheusText(await file.text())
+      setError(null)
+      setNotice('Snapshot file loaded locally. Press Import snapshot to validate and map the metrics.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not read Prometheus snapshot.')
+    } finally {
+      input.value = ''
+    }
+  }
+
   const analyzeDraft = async () => {
     setBusy('analysis')
     setError(null)
@@ -222,7 +270,11 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
         scenario: { id: 'domain-editor-' + Date.now().toString(36), name: 'Failure-domain editor preview' },
         faults: [{ ...target, state: 'UNAVAILABLE' }],
       }
-      setSimulation(await api.simulateModel(draft, scenario))
+      setSimulation(await api.simulateModel(
+        draft,
+        scenario,
+        observations ? Object.fromEntries(Object.entries(observations.components).map(([id, observation]) => [id, observation.state as State])) : undefined,
+      ))
       setNotice('Simulation completed against the local architecture draft.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not simulate this architecture draft.')
@@ -264,6 +316,30 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
         {selectedComponent && <div className="domain-membership-list"><strong>Current memberships for {selectedComponent.id}</strong>{memberships(selectedComponent).length === 0 ? <p className="muted">No explicit failure-domain memberships.</p> : memberships(selectedComponent).map((id) => <span key={id}>{id}<button className="icon-button danger-icon" aria-label={'Remove ' + selectedComponent.id + ' from ' + id} onClick={() => detachComponent(selectedComponent.id, id)}><Trash2 size={12} /></button></span>)}</div>}
       </section>
     </div>
+
+    <section className="panel domain-observability">
+      <div className="panel-heading"><div><h2>Prometheus snapshot</h2><p>Import a static text exposition file or paste a snapshot. This does not connect to or poll a Prometheus server.</p></div><span className="small-chip">READ-ONLY</span></div>
+      <div className="domain-observation-mapping">
+        <label>Component label<input value={componentLabel} maxLength={128} onChange={(event) => setComponentLabel(event.target.value)} /></label>
+        <label>State metric<input value={stateMetric} maxLength={256} onChange={(event) => setStateMetric(event.target.value)} /></label>
+        <label>Availability metric<input value={availabilityMetric} maxLength={256} onChange={(event) => setAvailabilityMetric(event.target.value)} /></label>
+        <label>Freshness window (ms)<input type="number" min={0} max={86_400_000} value={staleAfterMs} onChange={(event) => setStaleAfterMs(Number(event.target.value))} /></label>
+      </div>
+      <textarea className="domain-prometheus-text" rows={8} spellCheck={false} value={prometheusText} onChange={(event) => setPrometheusText(event.target.value)} placeholder={'# TYPE impactgraph_component_state gauge\nimpactgraph_component_state{impactgraph_component_id="database"} 2\nup{impactgraph_component_id="api"} 1'} />
+      <div className="domain-editor-actions">
+        <button className="secondary-button" onClick={observeSnapshot} disabled={busy !== null || !prometheusText.trim()}>{busy === 'analysis' ? 'Importing…' : 'Import snapshot'}</button>
+        <label className="secondary-button domain-import-button"><FileUp size={14} /> Load .txt<input type="file" accept=".txt,text/plain" onChange={importPrometheusFile} /></label>
+        <button className="text-button" disabled={!observations} onClick={() => setObservations(null)}>Clear observations</button>
+      </div>
+      {observations && <div className="domain-observation-report">
+        <div className="domain-counts"><span>{observations.components_observed} states mapped</span><span>{observations.sample_count} samples parsed</span><span>{observations.stale_components.length} stale</span><span>{observations.ambiguous_components.length} ambiguous</span></div>
+        {Object.entries(observations.components).length > 0 && <div className="domain-observation-table"><strong>Observed component states</strong>{Object.entries(observations.components).sort(([a],[b]) => a.localeCompare(b)).map(([id, observation]) => <div key={id}><span>{id}</span><strong>{observation.state}</strong><small>{observation.metric}={observation.value} · age {observation.age_ms} ms</small></div>)}</div>}
+        {observations.unmapped_components.length > 0 && <p className="form-hint">Unknown component labels: {observations.unmapped_components.join(', ')}</p>}
+        {Object.keys(observations.unsupported_values).length > 0 && <p className="form-hint">Unsupported status values: {Object.entries(observations.unsupported_values).map(([id,value]) => id + '=' + value).join(', ')}</p>}
+        {observations.warnings.map((warning) => <p className="form-hint" key={warning}>{warning}</p>)}
+      </div>}
+      <p className="timeline-local-note">The next outage simulation starts from the imported observed states. Components with missing, stale, future-dated, conflicting or unsupported samples retain their declared model baseline.</p>
+    </section>
 
     <section className="panel domain-list">
       <div className="panel-heading"><div><h2>Failure-domain hierarchy</h2><p>Parent changes are checked for cycles. A domain cannot be deleted while it has children or component members.</p></div><span className="small-chip">{domains.length} domains</span></div>
