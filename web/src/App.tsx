@@ -204,7 +204,7 @@ function App() {
       </nav>
       <div className="sidebar-bottom">
         <div className="engine-status"><span className="status-dot" /><div><strong>Local engine online</strong><small>API · 127.0.0.1:8000</small></div></div>
-        <div className="version-label">IMPACTGRAPH {apiVersion ? `v${apiVersion}` : 'VERSION UNKNOWN'} · ALPHA</div>
+        <div className="version-label">IMPACTGRAPH {apiVersion ? `v${apiVersion}` : 'VERSION UNKNOWN'} · PRE-RELEASE</div>
       </div>
     </aside>
 
