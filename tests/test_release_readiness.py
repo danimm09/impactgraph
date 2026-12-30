@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import tomllib
 from pathlib import Path
 
 import yaml
@@ -136,6 +137,9 @@ def test_frontend_package_version_matches_python_distribution_version():
     else:
         expected = __version__
     assert package["version"] == expected
+    lock = json.loads((root / "web/package-lock.json").read_text(encoding="utf-8"))
+    assert lock["version"] == expected
+    assert lock["packages"][""]["version"] == expected
 
 
 def test_authoritative_1_0_checklist_is_included_in_source_distribution():
@@ -161,4 +165,21 @@ def test_release_workflow_requires_main_ancestry_and_checks_web_archive():
     assert "git merge-base --is-ancestor" in workflow
     assert "tar -tzf" in workflow
     assert "sha256sum" in workflow
+
+
+def test_python_build_backend_is_pinned_for_reproducible_distributions():
+    root = Path(__file__).resolve().parents[1]
+    pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+
+    assert pyproject["build-system"]["requires"] == ["setuptools==84.2.1"]
+
+
+def test_makefile_uses_the_same_coverage_gate_and_locked_frontend_install():
+    root = Path(__file__).resolve().parents[1]
+    makefile = (root / "Makefile").read_text(encoding="utf-8")
+
+    assert "--cov-fail-under=85" in makefile
+    assert "--cov-fail-under=75" not in makefile
+    assert "cd web && npm ci" in makefile
+    assert "cd web && npm install" not in makefile
 
