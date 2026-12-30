@@ -184,7 +184,7 @@ Terminal 2 — start the frontend:
 
 ```bash
 cd web
-npm install
+npm ci
 npm run dev
 ```
 
@@ -243,7 +243,7 @@ uv run ruff check src tests
 uv run mypy src/impactgraph_resilience
 
 cd web
-npm install
+npm ci
 npm run typecheck
 npm run build
 ```
