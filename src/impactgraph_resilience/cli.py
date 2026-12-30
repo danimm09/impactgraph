@@ -48,7 +48,8 @@ from .observability import (
     PrometheusObservationMapping,
     observe_prometheus_snapshot,
 )
-from .reliability import MAX_MONTE_CARLO_PROFILES, MonteCarloRequest, run_monte_carlo
+from .reliability import MonteCarloRequest, run_monte_carlo
+from .reliability import MonteCarloRequest, run_monte_carlo
 
 def _reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {}
