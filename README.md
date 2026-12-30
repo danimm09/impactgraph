@@ -131,6 +131,36 @@ The API exposes the same engine at \`POST /api/v1/simulate/temporal\`. It evalua
 
 This is a bounded discrete-event state timeline, not a continuous performance simulator. It does not model latency, throughput, queueing, retries, circuit breakers, recovery policies, or probability distributions.
 
+### Simulate failures and recovery over time
+
+Create a temporal scenario file:
+
+\`\`\`yaml
+version: 1
+scenario:
+  id: payment-recovery
+duration_ms: 60000
+sample_interval_ms: 1000
+events:
+  - at_ms: 5000
+    action: inject
+    target: payment-primary
+    state: UNAVAILABLE
+  - at_ms: 25000
+    action: recover
+    target: payment-primary
+\`\`\`
+
+Run it with:
+
+\`\`\`bash
+impactgraph simulate-timeline --model architecture.yaml timeline.yaml --format json --output timeline.json
+\`\`\`
+
+The API exposes the same engine at \`POST /api/v1/simulate/temporal\`. It evaluates the existing deterministic static engine at each sampling point and exact event boundary, and reports time spent in HEALTHY, DEGRADED, and UNAVAILABLE states. Targets may be components, failure domains, or one dependency edge written as \`group_id::provider_id\`. Recoveries must match an active injected fault.
+
+This is a bounded discrete-event state timeline, not a continuous performance simulator. It does not model latency, throughput, queueing, retries, circuit breakers, recovery policies, or probability distributions.
+
 ### Run a simulation
 
 ```bash
