@@ -30,6 +30,7 @@ def _utf8_size(value: str, *, context: str) -> int:
     except UnicodeEncodeError as exc:
         raise ValueError(f"{context} must contain valid UTF-8 text") from exc
 
+
 _METRIC_NAME = re.compile(r"^[a-zA-Z_:][a-zA-Z0-9_:]*$")
 _LABEL_NAME = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
 _SAMPLE_PREFIX = re.compile(
