@@ -27,6 +27,20 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
         run: uv sync --extra web --extra dev
+      - name: Verify package version metadata
+        run: |
+          uv run python - <<'PY'
+          import tomllib
+          from pathlib import Path
+          from impactgraph_resilience import __version__
+
+          declared = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          if __version__ != declared:
+              raise SystemExit(
+                  f"Package metadata version {declared} does not match __version__ {__version__}"
+              )
+          print(f"Version metadata is consistent: {declared}")
+          PY
       - name: Run tests with coverage report
         run: uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=75
       - name: Lint
