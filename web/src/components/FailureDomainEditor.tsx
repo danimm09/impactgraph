@@ -565,7 +565,7 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
         <button className="text-button" disabled={!observations} onClick={() => setObservations(null)}>Clear observations</button>
       </div>
       {observations && <div className="domain-observation-report">
-        <div className="domain-counts"><span>{observations.components_observed} states mapped</span><span>{observations.sample_count} samples parsed</span><span>{observations.stale_components.length} stale</span><span>{observations.ambiguous_components.length} ambiguous</span></div>
+        <div className="domain-counts"><span>{observations.components_observed} states mapped</span><span>{observations.sample_count} samples parsed</span><span>{observations.samples_missing_component_label} missing component label</span><span>{observations.stale_components.length} stale</span><span>{observations.ambiguous_components.length} ambiguous</span></div>
         {Object.entries(observations.components).length > 0 && <div className="domain-observation-table"><strong>Observed component states</strong>{Object.entries(observations.components).sort(([a],[b]) => a.localeCompare(b)).map(([id, observation]) => <div key={id}><span>{id}</span><strong>{observation.state}</strong><small>{observation.metric}={observation.value} · age {observation.age_ms} ms</small></div>)}</div>}
         {observations.unmapped_components.length > 0 && <p className="form-hint">Unknown component labels: {observations.unmapped_components.join(', ')}</p>}
         {Object.keys(observations.unsupported_values).length > 0 && <p className="form-hint">Unsupported status values: {Object.entries(observations.unsupported_values).map(([id,value]) => id + '=' + value).join(', ')}</p>}
