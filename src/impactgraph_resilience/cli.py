@@ -20,7 +20,7 @@ from .contracts import evaluate_contracts
 from .cut_sets import find_minimal_cut_sets
 from .diff import diff_architectures
 from .graph import find_cycles
-from .importers import import_docker_compose, inspect_docker_compose
+from .importers import inspect_docker_compose
 from .loader import ModelLoadError, load_architecture, load_policies, load_scenario
 from .reporters import analysis_markdown, diff_markdown, simulation_markdown, to_html, to_json, to_mermaid
 from .sarif import contracts_to_sarif
