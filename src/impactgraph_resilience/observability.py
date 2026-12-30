@@ -43,15 +43,22 @@ _SAMPLE_PREFIX = re.compile(
 class PrometheusObservationMapping(StrictModel):
     """Explicit metric-to-component state mapping."""
 
-    component_label: str = "impactgraph_component_id"
-    state_metric_name: str = "impactgraph_component_state"
-    availability_metric_name: str = "up"
+    component_label: str = Field(default="impactgraph_component_id", max_length=128)
+    state_metric_name: str = Field(default="impactgraph_component_state", max_length=256)
+    availability_metric_name: str = Field(default="up", max_length=256)
     stale_after_ms: int = Field(default=300_000, ge=0, le=86_400_000)
-    state_values: dict[str, State] = Field(default_factory=lambda: {
+    state_values: dict[str, State] = Field(max_length=100, default_factory=lambda: {
         "0": State.HEALTHY,
         "1": State.DEGRADED,
         "2": State.UNAVAILABLE,
     })
+
+    @field_validator("state_values")
+    @classmethod
+    def validate_state_values(cls, value: dict[str, State]) -> dict[str, State]:
+        if any(not key.strip() or len(key) > 32 for key in value):
+            raise ValueError("state_values keys must contain 1–32 non-whitespace characters")
+        return value
 
     @field_validator("component_label")
     @classmethod
