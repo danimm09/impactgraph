@@ -131,6 +131,18 @@ def test_observation_does_not_apply_stale_future_or_conflicting_samples():
     assert report.ambiguous_components == ["cache", "database"]
 
 
+def test_observation_counts_relevant_samples_without_the_component_label():
+    report = observe_prometheus_snapshot(
+        architecture(),
+        'up{job="api"} 1',
+        observed_at_ms=1_700_000_000_000,
+    )
+    assert report.sample_count == 1
+    assert report.samples_missing_component_label == 1
+    assert report.components == {}
+    assert any("did not include the configured component label" in warning for warning in report.warnings)
+
+
 def test_observation_reports_unsupported_values_and_unknown_component_ids():
     report = observe_prometheus_snapshot(
         architecture(),
