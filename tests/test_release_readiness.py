@@ -106,7 +106,12 @@ def test_parent_domain_impact_lists_components_in_descendant_domains():
         if item["failure_domain"] == "region-a"
     )
     assert region_impact["critical_capabilities_unavailable"] == ["purchase-capability"]
-    assert set(region_impact["affected_components"]) == {
+
+    finding = next(
+        item for item in result["findings"]
+        if item["id"] == "domain-impact-region-a"
+    )
+    assert set(finding["affected_components"]) == {
         "payment-provider",
         "purchase-capability",
     }
