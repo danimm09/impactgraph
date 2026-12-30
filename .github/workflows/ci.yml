@@ -13,11 +13,12 @@ concurrency:
 
 jobs:
   python:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v7
@@ -28,6 +29,7 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --extra web --extra dev
       - name: Verify package version metadata
+        shell: bash
         run: |
           uv run python - <<'PY'
           import tomllib
@@ -50,7 +52,7 @@ jobs:
       - name: Audit Python dependencies
         run: uv run pip-audit
       - name: Build Python distributions
-        if: matrix.python-version == '3.12'
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: uv build
 
   frontend:
