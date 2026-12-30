@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import ipaddress
 import os
 import sys
