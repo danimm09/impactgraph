@@ -9,13 +9,14 @@ from __future__ import annotations
 import asyncio
 import json
 import secrets
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.responses import JSONResponse
 
 from . import __version__
@@ -26,6 +27,7 @@ from .loader import load_architecture
 from .models import Architecture, Scenario
 from .simulation import SimulationEngine, SimulationError
 from .temporal import TemporalScenario, TemporalSimulationEngine
+from .observability import PrometheusObservationMapping, observe_prometheus_snapshot
 
 API_VERSION = __version__
 MAX_API_BODY_BYTES = 2 * 1024 * 1024
@@ -48,6 +50,15 @@ class ModelSimulationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     architecture: Architecture
     scenario: Scenario
+    observed_states: dict[str, State] = Field(default_factory=dict)
+
+
+class PrometheusObservationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    architecture: Architecture
+    exposition: str = Field(max_length=4 * 1024 * 1024)
+    observed_at_ms: int | None = Field(default=None, ge=0)
+    mapping: PrometheusObservationMapping | None = None
 
 
 class RequestGuardMiddleware:
@@ -64,7 +75,7 @@ class RequestGuardMiddleware:
             return
 
         path = str(scope.get("path", ""))
-        expensive = path in {"/api/v1/analysis", "/api/v1/analysis/model", "/api/v1/simulate", "/api/v1/simulate/model", "/api/v1/simulate/temporal", "/api/v1/diff", "/api/v1/cut-sets"}
+        expensive = path in {"/api/v1/analysis", "/api/v1/analysis/model", "/api/v1/simulate", "/api/v1/simulate/model", "/api/v1/simulate/temporal", "/api/v1/observations/prometheus", "/api/v1/diff", "/api/v1/cut-sets"}
         if expensive:
             async with self.lock:
                 if self.active_expensive >= MAX_CONCURRENT_EXPENSIVE_REQUESTS:
@@ -243,7 +254,7 @@ def create_app(model_path: str | Path, *, api_token: str | None = None) -> FastA
             raise HTTPException(status_code=413, detail=f"Scenario exceeds {MAX_API_SCENARIO_FAULTS} faults.")
         try:
             engine = _cached_draft_simulation_engine(_architecture_cache_key(payload.architecture))
-            return engine.run(payload.scenario).to_dict()
+            return engine.run(payload.scenario, initial_states=payload.observed_states).to_dict()
         except SimulationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -254,6 +265,23 @@ def create_app(model_path: str | Path, *, api_token: str | None = None) -> FastA
         try:
             return simulation_engine().run(payload).to_dict()
         except SimulationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/observations/prometheus")
+    def observe_prometheus(payload: PrometheusObservationRequest) -> dict[str, Any]:
+        _check_architecture_limits(payload.architecture, label="Submitted architecture")
+        observed_at_ms = payload.observed_at_ms
+        if observed_at_ms is None:
+            observed_at_ms = time.time_ns() // 1_000_000
+        try:
+            report = observe_prometheus_snapshot(
+                payload.architecture,
+                payload.exposition,
+                observed_at_ms=observed_at_ms,
+                mapping=payload.mapping,
+            )
+            return report.model_dump(mode="json")
+        except (ValueError, SimulationError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/api/v1/simulate/temporal")
