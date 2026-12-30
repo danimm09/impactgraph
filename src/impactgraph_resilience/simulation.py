@@ -119,9 +119,13 @@ class SimulationEngine:
 
     @staticmethod
     def _evaluate_group(
-        group: DependencyGroup, states: dict[str, State]
+        group: DependencyGroup, states: dict[str, State],
+        failed_edges: set[tuple[str, str]] | frozenset[tuple[str, str]] = frozenset(),
     ) -> tuple[State, str, str, tuple[str, ...]]:
-        provider_states = {provider: states[provider] for provider in group.providers}
+        provider_states = {
+            provider: State.UNAVAILABLE if (group.id, provider) in failed_edges else states[provider]
+            for provider in group.providers
+        }
         healthy_count = sum(state == State.HEALTHY for state in provider_states.values())
         available_count = sum(state != State.UNAVAILABLE for state in provider_states.values())
         non_healthy = tuple(sorted(
@@ -171,7 +175,22 @@ class SimulationEngine:
             return State.HEALTHY
         raise SimulationError(f"Unsupported dependency policy: {policy}")
 
-    def run(self, scenario: Scenario) -> SimulationResult:
+    def run(
+        self,
+        scenario: Scenario,
+        *,
+        dependency_edge_faults: set[tuple[str, str]] | frozenset[tuple[str, str]] | None = None,
+    ) -> SimulationResult:
+        active_edge_faults = frozenset(dependency_edge_faults or ())
+        known_edges = {
+            (group.id, provider)
+            for group in self.architecture.dependency_groups
+            for provider in group.providers
+        }
+        unknown_edges = sorted(active_edge_faults - known_edges)
+        if unknown_edges:
+            labels = [f"{group_id}::{provider_id}" for group_id, provider_id in unknown_edges]
+            raise SimulationError(f"Scenario references unknown dependency edge(s): {', '.join(labels)}")
         effective_domains = self.index.effective_domains_by_component
         known_domains = set(self.index.failure_domains) | {
             domain for domains in effective_domains.values() for domain in domains
@@ -200,6 +219,9 @@ class SimulationEngine:
             nonlocal sequence
             sequence += 1
             return f"event-{sequence:05d}"
+
+        for group_id, provider_id in sorted(active_edge_faults):
+            injected.append(f"dependency_edge:{group_id}::{provider_id}")
 
         for fault in sorted(scenario.faults, key=lambda item: (item.target_type, item.target)):
             if fault.target_type == "component":
@@ -244,16 +266,24 @@ class SimulationEngine:
             groups = sorted(self.groups_by_consumer.get(component_id, []), key=lambda item: item.id)
             current = base_states[component_id]
             for group in groups:
-                contribution, explanation, policy, providers = self._evaluate_group(group, states)
+                contribution, explanation, policy, providers = self._evaluate_group(
+                    group, states, active_edge_faults
+                )
                 candidate = worse_state(current, contribution)
                 if contribution != State.HEALTHY:
                     cause_events = sorted({
                         event_id for provider in providers
                         for event_id in event_ids_by_component[provider]
                     })
-                    root_faults = sorted({
+                    root_fault_set = {
                         root for provider in providers for root in roots_by_component[provider]
-                    })
+                    }
+                    root_fault_set.update(
+                        f"fault:dependency_edge:{group.id}::{provider}"
+                        for provider in providers
+                        if (group.id, provider) in active_edge_faults
+                    )
+                    root_faults = sorted(root_fault_set)
                     if not root_faults:
                         root_faults = sorted({f"initial:{provider}" for provider in providers})
                     event_id = next_event_id()
