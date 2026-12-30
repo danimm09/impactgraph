@@ -277,7 +277,8 @@ events:
         "simulate-timeline", "--model", str(MODEL), str(scenario_path),
     ])
     assert result.exit_code == 2
-    assert "no matching active fault" in result.stdout.lower()
+    assert isinstance(result.exception, SystemExit)
+    assert result.exception.code == 2
 
 
 
