@@ -523,6 +523,79 @@ def serve(
 
 
 
+@app.command("diff")
+def diff_command(
+    before: Path = typer.Option(..., "--before", exists=True, readable=True, help="Baseline architecture YAML."),
+    after: Path = typer.Option(..., "--after", exists=True, readable=True, help="Proposed architecture YAML."),
+    format: str = typer.Option("terminal", "--format", help="terminal, json, or markdown."),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Optional report destination."),
+    fail_on_regression: bool = typer.Option(False, "--fail-on-regression", help="Exit with code 1 when the comparison detects a resilience regression."),
+    max_scenarios: int = typer.Option(500, "--max-scenarios", min=1, max=10000, help="Maximum simulations per compared architecture."),
+) -> None:
+    """Compare architecture models and detect single-fault resilience regressions."""
+    try:
+        result = diff_architectures(
+            load_architecture(before), load_architecture(after), max_scenarios=max_scenarios,
+        )
+    except (ModelLoadError, SimulationError, ValueError) as exc:
+        console.print(f"[red]Diff failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    if format == "json":
+        rendered = to_json(result)
+    elif format == "markdown":
+        rendered = diff_markdown(result)
+    elif format == "terminal":
+        summary = result["summary"]
+        table = Table(title="ImpactGraph architecture diff")
+        table.add_column("Metric")
+        table.add_column("Value", justify="right")
+        for key, label in [
+            ("added_components", "Added components"),
+            ("removed_components", "Removed components"),
+            ("changed_components", "Changed components"),
+            ("added_dependency_groups", "Added dependency groups"),
+            ("removed_dependency_groups", "Removed dependency groups"),
+            ("added_failure_domains", "Added failure domains"),
+            ("removed_failure_domains", "Removed failure domains"),
+            ("changed_failure_domains", "Changed failure domains"),
+            ("resilience_regressions", "Resilience regressions"),
+            ("resilience_improvements", "Resilience improvements"),
+            ("failure_domain_regressions", "Failure-domain regressions"),
+            ("failure_domain_improvements", "Failure-domain improvements"),
+            ("new_single_points_of_failure", "New single points of failure"),
+        ]:
+            table.add_row(label, str(summary[key]))
+        console.print(table)
+        for item in result["resilience"]["regressions"]:
+            console.print(f"[red]REGRESSION[/red] {item['fault_target']} → {item['capability']}: {item['before_state']} → {item['after_state']}")
+        for item in result["resilience"]["failure_domain_regressions"]:
+            console.print(f"[red]DOMAIN REGRESSION[/red] {item['failure_domain']} → {item['capability']}: {item['before_state']} → {item['after_state']}")
+        if not result["resilience"]["simulation_comparison_supported"]:
+            console.print(f"[yellow]Resilience comparison incomplete:[/yellow] {result['resilience']['simulation_error']}")
+        if output:
+            _write_or_print(diff_markdown(result), output)
+        if fail_on_regression and not result["resilience"]["simulation_comparison_supported"]:
+            raise typer.Exit(code=2)
+        if fail_on_regression and (
+            result["summary"]["resilience_regressions"]
+            or result["summary"]["failure_domain_regressions"]
+        ):
+            raise typer.Exit(code=1)
+        return
+    else:
+        console.print("[red]Unsupported format. Choose terminal, json, or markdown.[/red]")
+        raise typer.Exit(code=2)
+    _write_or_print(rendered, output)
+    if fail_on_regression and not result["resilience"]["simulation_comparison_supported"]:
+        raise typer.Exit(code=2)
+    if fail_on_regression and (
+        result["summary"]["resilience_regressions"]
+        or result["summary"]["failure_domain_regressions"]
+    ):
+        raise typer.Exit(code=1)
+
+
+
 @app.command("simulate-timeline")
 def simulate_timeline(
     model: Path = typer.Option(..., "--model", "-m", exists=True, readable=True, help="Architecture YAML file."),
