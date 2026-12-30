@@ -223,7 +223,13 @@ def test_all_external_github_actions_are_pinned_to_full_commit_shas():
     ]
     for workflow_path in workflow_paths:
         content = workflow_path.read_text(encoding="utf-8")
-        references = re.findall(r"^\\s*-\\s+uses:\\s+([^\\s]+)", content, flags=re.MULTILINE)
+        workflow = yaml.safe_load(content)
+        assert "jobs" in workflow
+        references = []
+        for line in content.splitlines():
+            parts = line.strip().split()
+            if len(parts) >= 3 and parts[0] == "-" and parts[1] == "uses:":
+                references.append(parts[2])
         assert references, f"No action references found in {workflow_path.name}"
         for reference in references:
             if reference.startswith("./"):
@@ -234,4 +240,3 @@ def test_all_external_github_actions_are_pinned_to_full_commit_shas():
             assert re.fullmatch(r"[0-9a-f]{40}", revision), (
                 f"Action must be pinned to an immutable 40-character commit SHA: {reference}"
             )
-
