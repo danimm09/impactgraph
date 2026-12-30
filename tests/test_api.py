@@ -345,3 +345,58 @@ def test_api_prometheus_observation_rejects_bad_snapshot_and_obeys_architecture_
         "observed_at_ms": 9_223_372_036_854_775_808,
     })
     assert out_of_range_timestamp.status_code == 422
+
+
+
+def test_api_monte_carlo_endpoint_returns_seeded_availability_estimates():
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+    architecture = {
+        "version": 1,
+        "components": [{"id": "api", "criticality": "critical"}],
+        "dependency_groups": [],
+        "failure_domains": [],
+    }
+    response = client.post("/api/v1/simulate/monte-carlo", json={
+        "architecture": architecture,
+        "request": {
+            "horizon_hours": 1,
+            "sample_interval_minutes": 5,
+            "trials": 5,
+            "seed": 77,
+            "profiles": [{
+                "component_id": "api",
+                "failure_rate_per_hour": 0,
+                "repair_time_hours": 1,
+            }],
+        },
+    })
+    assert response.status_code == 200, response.text
+    report = response.json()
+    assert report["seed"] == 77
+    assert report["system_availability"] == 1.0
+    assert report["components"]["api"]["mean"] == 1.0
+
+
+def test_api_monte_carlo_endpoint_rejects_unknown_component_profiles():
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+    architecture = {
+        "version": 1,
+        "components": [{"id": "api"}],
+        "dependency_groups": [],
+        "failure_domains": [],
+    }
+    response = client.post("/api/v1/simulate/monte-carlo", json={
+        "architecture": architecture,
+        "request": {
+            "horizon_hours": 1,
+            "sample_interval_minutes": 5,
+            "trials": 2,
+            "profiles": [{
+                "component_id": "unknown",
+                "failure_rate_per_hour": 1,
+                "repair_time_hours": 1,
+            }],
+        },
+    })
+    assert response.status_code == 400
+    assert "unknown component" in response.json()["detail"]
