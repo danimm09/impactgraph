@@ -26,12 +26,12 @@ from .diff import diff_architectures
 from .loader import load_architecture
 from .models import Architecture, Scenario, State
 from .simulation import SimulationEngine, SimulationError
-from .temporal import TemporalScenario, TemporalSimulationEngine
 from .observability import (
     MAX_OBSERVATION_TIMESTAMP_MS,
     PrometheusObservationMapping,
     observe_prometheus_snapshot,
 )
+from .temporal import TemporalScenario, TemporalSimulationEngine
 
 API_VERSION = __version__
 MAX_API_BODY_BYTES = 2 * 1024 * 1024
