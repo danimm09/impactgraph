@@ -18,7 +18,7 @@ inputs:
   impactgraph-ref:
     description: Git ref (tag, branch, or SHA) of the ImpactGraph repository to install.
     required: false
-    default: "v0.3.0a1"
+    default: "main"
   sarif-output:
     description: Path where the SARIF report will be written.
     required: false
@@ -31,7 +31,7 @@ runs:
   using: composite
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ inputs.python-version }}
     - name: Install ImpactGraph

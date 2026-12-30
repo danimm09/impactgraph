@@ -79,10 +79,13 @@ def diff_architectures(
     after_outcomes = after_analysis.get("single_failure_outcomes", {})
     before_domain_outcomes = before_analysis.get("failure_domain_outcomes", {})
     after_domain_outcomes = after_analysis.get("failure_domain_outcomes", {})
-    all_domains = sorted(
-        set(before_analysis.get("failure_domain_targets", []))
-        | set(after_analysis.get("failure_domain_targets", []))
-    )
+    before_domains = set(before_analysis.get("failure_domain_targets", []))
+    after_domains = set(after_analysis.get("failure_domain_targets", []))
+    all_domains = sorted(before_domains & after_domains)
+    uncompared_failure_domains = {
+        "added_in_after": sorted(after_domains - before_domains),
+        "removed_from_after": sorted(before_domains - after_domains),
+    }
     common_components = set(before_components) & set(after_components)
     compared_targets = sorted((set(before_outcomes) | set(after_outcomes)) & common_components)
 
@@ -191,8 +194,10 @@ def diff_architectures(
             "improvements": improvements,
             "failure_domain_regressions": domain_regressions,
             "failure_domain_improvements": domain_improvements,
+            "uncompared_failure_domains": uncompared_failure_domains,
             "compared_failure_targets": len(compared_targets),
             "compared_failure_domains": len(all_domains) if simulation_comparison_supported else 0,
+            "uncompared_failure_domains": uncompared_failure_domains,
             "compared_critical_capabilities": len(common_caps),
             "analysis_limits": {
                 "before": before_analysis["analysis_limit"],

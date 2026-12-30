@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict
 from starlette.responses import JSONResponse
 
+from . import __version__
 from .analysis import analyze_architecture
 from .cut_sets import find_minimal_cut_sets
 from .diff import diff_architectures
@@ -24,7 +25,7 @@ from .loader import load_architecture
 from .models import Architecture, Scenario
 from .simulation import SimulationEngine, SimulationError
 
-API_VERSION = "0.3.0a1"
+API_VERSION = __version__
 MAX_API_BODY_BYTES = 2 * 1024 * 1024
 MAX_API_COMPONENTS = 2_500
 MAX_API_DEPENDENCY_GROUPS = 10_000

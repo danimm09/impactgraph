@@ -16,7 +16,7 @@ Current candidate: `0.3.0a3` in both `pyproject.toml` and `impactgraph_resilienc
 
 ## Required before release
 
-- [ ] Review and merge [PR #18](https://github.com/danimm09/impactgraph/pull/18) into `main` while all checks are green.
+- [x] Review and merge [PR #18](https://github.com/danimm09/impactgraph/pull/18) into `main`; merge commit `c312047b` passed the complete CI workflow.
 - [x] Generate and commit `web/package-lock.json` with Node.js 22.24.0 and npm 10.9.9 in a clean GitHub Actions runner; npm created 204 package entries from the committed manifest.
 - [x] Run `npm ci`, `npm audit --audit-level=high`, `npm test`, `npm run typecheck`, and `npm run build` from the committed lockfile on the reviewed branch head; all passed in GitHub Actions.
 - [x] Confirm the reviewed release-candidate commit passes the complete Python 3.11–3.13 matrix and frontend CI workflow.
