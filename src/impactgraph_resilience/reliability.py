@@ -11,6 +11,7 @@ from .simulation import SimulationEngine, SimulationError
 
 MAX_MONTE_CARLO_TRIALS = 500
 MAX_MONTE_CARLO_SAMPLE_STEPS = 50_000
+MAX_MONTE_CARLO_COMPONENT_SAMPLE_WORK = 2_000_000
 MAX_MONTE_CARLO_PROFILES = 2_000
 
 
@@ -31,7 +32,7 @@ class MonteCarloRequest(StrictModel):
     version: int = Field(default=1, ge=1, le=1)
     horizon_hours: float = Field(default=24, gt=0, le=8_760)
     sample_interval_minutes: int = Field(default=5, ge=1, le=60)
-    trials: int = Field(default=100, ge=1, le=MAX_MONTE_CARLO_TRIALS)
+    trials: int = Field(default=100, ge=2, le=MAX_MONTE_CARLO_TRIALS)
     seed: int = Field(default=1, ge=0, le=4_294_967_295)
     profiles: list[ComponentReliabilityProfile] = Field(default_factory=list, max_length=MAX_MONTE_CARLO_PROFILES)
     system_component_ids: list[str] = Field(default_factory=list, max_length=MAX_MONTE_CARLO_PROFILES)
@@ -148,6 +149,12 @@ def run_monte_carlo(
         raise SimulationError(
             f"Monte Carlo request exceeds {MAX_MONTE_CARLO_SAMPLE_STEPS} total sample steps."
         )
+    work_units = total_steps * len(component_ids)
+    if work_units > MAX_MONTE_CARLO_COMPONENT_SAMPLE_WORK:
+        raise SimulationError(
+            "Monte Carlo request exceeds "
+            f"{MAX_MONTE_CARLO_COMPONENT_SAMPLE_WORK} component-sample work units."
+        )
 
     rng = random.Random(request.seed)
     engine = SimulationEngine(architecture)
@@ -235,6 +242,8 @@ def run_monte_carlo(
     ]
     if unmodeled:
         warnings.append("Components without reliability profiles: " + ", ".join(unmodeled))
+    if request.trials < 30:
+        warnings.append("Fewer than 30 trials were requested; the normal-approximation confidence interval may be unstable.")
 
     return MonteCarloReport(
         seed=request.seed,
