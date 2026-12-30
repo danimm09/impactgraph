@@ -338,3 +338,10 @@ def test_api_prometheus_observation_rejects_bad_snapshot_and_obeys_architecture_
         "unexpected": True,
     })
     assert extra.status_code == 422
+
+    out_of_range_timestamp = client.post("/api/v1/observations/prometheus", json={
+        "architecture": architecture,
+        "exposition": "up 1",
+        "observed_at_ms": 9_223_372_036_854_775_808,
+    })
+    assert out_of_range_timestamp.status_code == 422
