@@ -165,3 +165,18 @@ user-supplied evidence, not proof of causation or a live monitoring connection.
 
 See \`docs/observability.md\` for the text format, default metric mappings,
 freshness semantics, size limits, CLI and workbench workflow.
+
+
+## Monte Carlo reliability estimation
+
+\`POST /api/v1/simulate/monte-carlo\` accepts a client-supplied architecture and
+a bounded \`request\` object containing \`horizon_hours\`,
+\`sample_interval_minutes\`, \`trials\`, \`seed\`, \`profiles\`, and optional
+\`system_component_ids\`. Each profile specifies a component ID,
+\`failure_rate_per_hour\`, and \`repair_time_hours\`. Limits are enforced by the
+request model and total sample-step budget.
+
+The result includes the mean system availability, a normal-approximation
+95% confidence interval across independent trial-level estimates, and P05/P50/P95
+per-component availability. See \`docs/reliability.md\` for assumptions, formulas
+and interpretation limits.
