@@ -1,6 +1,7 @@
 {
   "$defs": {
     "State": {
+      "description": "Named component state. Ordering is defined by STATE_RANK.",
       "enum": [
         "HEALTHY",
         "DEGRADED",
