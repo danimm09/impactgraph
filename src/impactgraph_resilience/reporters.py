@@ -205,5 +205,17 @@ def diff_markdown(data: dict[str, Any]) -> str:
         if not resilience.get(key):
             lines.append("- None")
         lines.append("")
+    uncompared = resilience.get("uncompared_failure_domains", {})
+    added_uncompared = uncompared.get("added_in_after", [])
+    removed_uncompared = uncompared.get("removed_from_after", [])
+    lines += [
+        "### Failure-domain comparison scope",
+        f"- Shared failure domains compared: **{resilience.get('compared_failure_domains', 0)}**",
+        "- Added domains not compared: "
+        + (", ".join(f"`{item}`" for item in added_uncompared) or "None"),
+        "- Removed domains not compared: "
+        + (", ".join(f"`{item}`" for item in removed_uncompared) or "None"),
+        "",
+    ]
     lines += ["## Assumptions", "", *[f"- {item}" for item in data["assumptions"]], ""]
     return "\n".join(lines)

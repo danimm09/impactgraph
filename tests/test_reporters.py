@@ -3,6 +3,7 @@ from pathlib import Path
 from impactgraph_resilience.analysis import analyze_architecture
 from impactgraph_resilience.diff import diff_architectures
 from impactgraph_resilience.loader import load_architecture, load_scenario
+from impactgraph_resilience.models import Architecture
 from impactgraph_resilience.reporters import (
     analysis_markdown,
     diff_markdown,
@@ -134,3 +135,45 @@ def test_html_report_escapes_all_state_fields_and_restricts_css_classes():
     assert "<script>" not in rendered
     assert "&lt;img" in rendered
     assert "&lt;script&gt;" in rendered
+
+
+
+def test_diff_markdown_discloses_uncompared_one_sided_failure_domains():
+    def architecture(domain_id: str | None) -> Architecture:
+        domains = [{"id": domain_id, "kind": "zone"}] if domain_id else []
+        provider = {"id": "payment-provider", "kind": "external"}
+        if domain_id:
+            provider["failure_domain"] = domain_id
+        return Architecture.model_validate({
+            "version": 1,
+            "failure_domains": domains,
+            "components": [
+                provider,
+                {
+                    "id": "purchase-capability",
+                    "kind": "capability",
+                    "criticality": "critical",
+                },
+            ],
+            "dependency_groups": [{
+                "id": "purchase-requires-payment",
+                "consumer": "purchase-capability",
+                "providers": ["payment-provider"],
+                "mode": "all",
+                "on_below_threshold": "fail_closed",
+            }],
+        })
+
+    result = diff_architectures(architecture(None), architecture("new-zone"))
+    resilience = result["resilience"]
+    assert resilience["compared_failure_domains"] == 0
+    assert resilience["uncompared_failure_domains"] == {
+        "added_in_after": ["new-zone"],
+        "removed_from_after": [],
+    }
+
+    rendered = diff_markdown(result)
+    assert "Failure-domain comparison scope" in rendered
+    assert "Shared failure domains compared: **0**" in rendered
+    assert "Added domains not compared: `new-zone`" in rendered
+    assert "Removed domains not compared: None" in rendered

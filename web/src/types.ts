@@ -120,6 +120,11 @@ export interface ArchitectureDiff {
     single_point_comparison_supported: boolean
     simulation_error: string | null
     compared_failure_targets: number
+    compared_failure_domains: number
+    uncompared_failure_domains: {
+      added_in_after: string[]
+      removed_from_after: string[]
+    }
     compared_critical_capabilities: number
     new_single_points_of_failure: string[]
     resolved_single_points_of_failure: string[]
