@@ -133,8 +133,8 @@ schemas/temporal.schema.json.
 The workbench can analyze and simulate an edited model without changing the
 architecture loaded when the API process started:
 
-- \`POST /api/v1/analysis/model\` accepts an architecture document.
-- \`POST /api/v1/simulate/model\` accepts \`{"architecture": ..., "scenario": ...}\`.
+- `POST /api/v1/analysis/model` accepts an architecture document.
+- `POST /api/v1/simulate/model` accepts `{"architecture": ..., "scenario": ...}`.
 
 Both routes enforce the same request-body and model-size limits as the default
 API. Draft analysis results and simulation-engine indexes are memoized in
