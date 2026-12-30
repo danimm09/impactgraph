@@ -119,3 +119,27 @@ def test_monte_carlo_rejects_duplicate_profiles_and_invalid_parameters():
         request(horizon_hours=0)
     with pytest.raises(ValidationError):
         request(trials=501)
+
+
+
+def test_monte_carlo_enforces_component_sample_work_budget():
+    model = Architecture.model_validate({
+        "version": 1,
+        "components": [{"id": f"component-{index}"} for index in range(1000)],
+        "dependency_groups": [],
+        "failure_domains": [],
+    })
+    request_data = {
+        "horizon_hours": 24,
+        "sample_interval_minutes": 1,
+        "trials": 2,
+        "seed": 1,
+        "profiles": [],
+    }
+    with pytest.raises(SimulationError, match="component-sample work units"):
+        run_monte_carlo(model, MonteCarloRequest.model_validate(request_data))
+
+
+def test_monte_carlo_requires_two_or_more_trials_for_interval_estimation():
+    with pytest.raises(ValidationError):
+        request(trials=1)
