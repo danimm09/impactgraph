@@ -232,6 +232,7 @@ export interface PrometheusObservationReport {
   snapshot_time_ms: number
   sample_count: number
   components_observed: number
+  samples_missing_component_label: number
   components: Record<string, ComponentObservation>
   stale_components: string[]
   ambiguous_components: string[]
