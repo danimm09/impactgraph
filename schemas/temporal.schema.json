@@ -29,7 +29,7 @@
           "type": "string"
         },
         "target": {
-          "maxLength": 256,
+          "maxLength": 258,
           "minLength": 1,
           "title": "Target",
           "type": "string"
