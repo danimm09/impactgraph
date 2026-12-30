@@ -447,3 +447,21 @@ h2 { font: 650 13px Inter, ui-sans-serif, sans-serif; margin-bottom: 5px; color:
   .domain-observation-table > div { grid-template-columns: 1fr auto; }
   .domain-observation-table > div small { grid-column: 1 / -1; text-align: left; }
 }
+
+
+/* Component and dependency-group editing */
+.architecture-structure-grid { align-items: start; }
+.domain-subform { display: grid; gap: 9px; border-top: 1px solid #27364d; padding-top: 12px; }
+.domain-subform > strong { color: #dce7f5; font-size: 11px; }
+.domain-subform > label { display: grid; gap: 5px; color: #aab8cc; font-size: 10px; }
+.domain-subform input, .domain-subform select, .domain-create input, .domain-create select {
+  min-width: 0; width: 100%; min-height: 36px; box-sizing: border-box;
+  border: 1px solid #34445f; border-radius: 7px; padding: 8px 10px;
+  background: #101a2a; color: #e2eaf5; font: 10px Inter, system-ui, sans-serif;
+}
+.domain-component-row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.domain-component-row > label { display: grid; gap: 5px; min-width: 0; color: #aab8cc; font-size: 10px; }
+.danger-text { color: #e69b9e !important; justify-self: start; }
+.domain-editor .domain-create > label, .domain-editor .domain-membership > label { display: grid; gap: 6px; color: #aab8cc; font-size: 10px; }
+.domain-editor .domain-create > label select, .domain-editor .domain-membership > label select { width: 100%; }
+@media (max-width: 560px) { .domain-component-row { grid-template-columns: 1fr; } }
