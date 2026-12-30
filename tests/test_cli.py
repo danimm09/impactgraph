@@ -203,8 +203,9 @@ def test_serve_refuses_unprotected_remote_binding_and_short_tokens(tmp_path: Pat
 
 
 def test_serve_starts_loopback_server_with_safe_defaults(monkeypatch):
-    import impactgraph_resilience.api as api_module
     import uvicorn
+
+    import impactgraph_resilience.api as api_module
 
     calls = []
     monkeypatch.setattr(api_module, "create_app", lambda model, api_token=None: "fake-app")
