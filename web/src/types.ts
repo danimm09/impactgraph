@@ -239,3 +239,47 @@ export interface PrometheusObservationReport {
   unmapped_components: string[]
   warnings: string[]
 }
+
+
+export interface ComponentReliabilityProfile {
+  component_id: string
+  failure_rate_per_hour: number
+  repair_time_hours: number
+}
+
+export interface MonteCarloRequest {
+  horizon_hours: number
+  sample_interval_minutes: number
+  trials: number
+  seed: number
+  profiles: ComponentReliabilityProfile[]
+  system_component_ids?: string[]
+}
+
+export interface AvailabilityDistribution {
+  mean: number
+  p05: number
+  p50: number
+  p95: number
+  degraded_fraction: number
+  unavailable_fraction: number
+}
+
+export interface MonteCarloReport {
+  version: number
+  seed: number
+  summary: {
+    horizon_hours: number
+    sample_interval_minutes: number
+    trials: number
+    samples_per_trial: number
+    total_sample_steps: number
+    system_component_ids: string[]
+    modeled_component_count: number
+    unmodeled_components: string[]
+  }
+  system_availability: number
+  system_availability_ci95: { lower: number; upper: number }
+  components: Record<string, AvailabilityDistribution>
+  warnings: string[]
+}
