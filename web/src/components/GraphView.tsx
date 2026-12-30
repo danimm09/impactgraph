@@ -395,7 +395,7 @@ export function GraphView({
       const renderedHeight = height * scale
       const offsetX = (MINI_WIDTH - renderedWidth) / 2
       const offsetY = (MINI_HEIGHT - renderedHeight) / 2
-      setMiniMapNodes(visible.map((node) => {
+      setMiniMapNodes(visible.nodes().map((node) => {
         const position = node.position()
         const state = node.data('state') as State
         return {
@@ -465,7 +465,7 @@ export function GraphView({
       : selected
         ? cy.getElementById(selected)
         : cy.collection()
-    if (target.length) cy.animate({ center: target, duration: 180 })
+    if (target.length) cy.animate({ center: { eles: target }, duration: 180 })
     else fitGraph()
   }
 
@@ -481,7 +481,7 @@ export function GraphView({
       return distance < best.distance ? { point, distance } : best
     }, { point: miniMapNodes[0], distance: Number.POSITIVE_INFINITY }).point
     const node = cy.getElementById(nearest.id)
-    if (node.length) cy.animate({ center: node, duration: 180 })
+    if (node.length) cy.animate({ center: { eles: node }, duration: 180 })
   }
 
   return (
