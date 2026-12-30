@@ -65,11 +65,13 @@ def test_prometheus_parser_rejects_non_finite_or_out_of_range_timestamps(sample:
 
 
 def test_prometheus_parser_rejects_invalid_utf8_surrogates():
+    malformed_line = 'up{impactgraph_component_id="api"} 1' + chr(0xD800)
     with pytest.raises(ValueError, match="valid UTF-8"):
-        parse_prometheus_text("up{impactgraph_component_id=\\"api\\"} 1\\ud800")
+        parse_prometheus_text(malformed_line)
 
+    escaped_surrogate_label = r'up{note="\uD800"} 1'
     with pytest.raises(ValueError, match="valid UTF-8"):
-        parse_prometheus_text(r'up{note="\\uD800"} 1')
+        parse_prometheus_text(escaped_surrogate_label)
 
 
 def test_observation_maps_explicit_component_states_and_up_fallback():
