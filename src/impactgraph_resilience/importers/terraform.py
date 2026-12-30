@@ -62,7 +62,7 @@ def _check_json_nesting(raw: str, source: Path) -> None:
         if in_string:
             if escaped:
                 escaped = False
-            elif character == "\\\\":
+            elif character == chr(92):
                 escaped = True
             elif character == '"':
                 in_string = False

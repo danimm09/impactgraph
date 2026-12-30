@@ -330,13 +330,39 @@ def test_terraform_import_rejects_json_exceeding_structural_nesting_limit(tmp_pa
         inspect_terraform(source)
 
 
-def test_terraform_import_rejects_parser_recursion_errors_as_model_load_errors(tmp_path: Path):
+def test_terraform_import_normalizes_json_parser_recursion_errors(tmp_path: Path, monkeypatch):
+    from impactgraph_resilience.importers import terraform as terraform_importer
+
     source = tmp_path / "parser-depth.json"
     nested = "[" * 2_000 + "0" + "]" * 2_000
     source.write_text(
         '{"planned_values":{"root_module":{"resources":[],"ignored":' + nested + "}}}",
         encoding="utf-8",
     )
-    with pytest.raises(ModelLoadError, match="maximum nesting depth|maximum recursion depth"):
+    monkeypatch.setattr(terraform_importer, "_check_json_nesting", lambda raw, path: None)
+    with pytest.raises(ModelLoadError, match="maximum recursion depth"):
         inspect_terraform(source)
+
+
+def test_terraform_nesting_scanner_ignores_brackets_inside_escaped_json_strings(tmp_path: Path):
+    source = tmp_path / "string-brackets.json"
+    payload = {
+        "planned_values": {
+            "root_module": {
+                "resources": [{
+                    "address": "aws_instance.api",
+                    "type": "aws_instance",
+                    "provider_name": "registry.terraform.io/hashicorp/aws",
+                }],
+                "child_modules": [],
+                "ignored": 'quote: " and escaped slash: \\ and brackets: ' + "[" * 120 + "}",
+            },
+        },
+    }
+    source.write_text(json.dumps(payload), encoding="utf-8")
+
+    architecture, report = inspect_terraform(source)
+
+    assert len(architecture.components) == 1
+    assert report["managed_resources_imported"] == 1
 
