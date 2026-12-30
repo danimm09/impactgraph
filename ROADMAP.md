@@ -54,3 +54,10 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 - [ ] Live Prometheus scraping/polling with authentication, secure secret storage, retry/backoff, rate limits, tenancy isolation, and lifecycle management.
 - [ ] Prometheus query support for histograms, summaries, SLI/SLO calculations, latency distributions, throughput, saturation, and alert-rule evaluation.
 - [ ] Additional telemetry providers and a reviewed observation-adapter plugin contract.
+
+
+## Reliability analysis roadmap
+
+- [x] Reproducible seeded Monte Carlo availability estimation with per-component exponential failure/repair profiles, bounded sample steps, dependency propagation, system availability and per-component distributions.
+- [ ] Discrete-event operational performance simulation for workload arrival, latency, throughput, capacity, bounded queues, retries, circuit breakers and recovery timing.
+- [ ] Empirical and correlated reliability distributions, common-cause/failure-domain correlation, and validated calibration against observed production histories.
