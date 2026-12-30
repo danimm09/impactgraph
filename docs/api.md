@@ -83,3 +83,17 @@ When remote binding is enabled, API data routes require `Authorization: Bearer <
 ## Dependency provenance
 
 Architecture responses include `provenance` and optional `evidence` on each dependency group. `declared` is the default. Imported, observed, or inferred relationships are surfaced by analysis as review findings. Provenance does not silently change simulation semantics.
+
+
+## Temporal simulation
+
+\`POST /api/v1/simulate/temporal\` accepts a temporal scenario with a bounded
+duration, sample interval, and inject/recover events. A target may be a component,
+a failure domain, or a dependency edge using \`target_type: "dependency_edge"\`
+and \`target: "group_id::provider_id"\`.
+
+The response contains state snapshots at regular sample points and exact event
+timestamps, plus milliseconds spent in each state by component. Recoveries must
+match active injected faults. The endpoint uses the same state engine as
+\`POST /api/v1/simulate\`; it does not simulate performance, latency, retries,
+circuit breakers, or queue dynamics.
