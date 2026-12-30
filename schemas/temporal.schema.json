@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "TemporalEvent": {
+      "additionalProperties": false,
+      "description": "Inject or clear one modeled fault at an exact offset from t=0.",
+      "properties": {
+        "at_ms": {
+          "maximum": 86400000,
+          "minimum": 0,
+          "title": "At Ms",
+          "type": "integer"
+        },
+        "action": {
+          "enum": [
+            "inject",
+            "recover"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "target_type": {
+          "default": "component",
+          "enum": [
+            "component",
+            "failure_domain",
+            "dependency_edge"
+          ],
+          "title": "Target Type",
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "enum": [
+                "DEGRADED",
+                "UNAVAILABLE"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "State"
+        },
+        "reason": {
+          "default": "Temporal scenario event",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at_ms",
+        "action",
+        "target"
+      ],
+      "title": "TemporalEvent",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A bounded set of exact fault/recovery events and sampling interval.",
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "scenario": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Scenario",
+      "type": "object"
+    },
+    "duration_ms": {
+      "default": 60000,
+      "maximum": 86400000,
+      "minimum": 1,
+      "title": "Duration Ms",
+      "type": "integer"
+    },
+    "sample_interval_ms": {
+      "default": 1000,
+      "maximum": 86400000,
+      "minimum": 1,
+      "title": "Sample Interval Ms",
+      "type": "integer"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/TemporalEvent"
+      },
+      "maxItems": 500,
+      "title": "Events",
+      "type": "array"
+    }
+  },
+  "required": [
+    "scenario"
+  ],
+  "title": "TemporalScenario",
+  "type": "object"
+}
