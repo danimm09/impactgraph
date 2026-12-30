@@ -4,6 +4,10 @@
 
 # ImpactGraph Resilience
 
+[![Stars](https://img.shields.io/github/stars/danimm09/impactgraph?style=social)](https://github.com/danimm09/impactgraph/stargazers)
+[![Forks](https://img.shields.io/github/forks/danimm09/impactgraph?style=social)](https://github.com/danimm09/impactgraph/network/members)
+[![CI](https://img.shields.io/github/actions/workflow/status/danimm09/impactgraph/ci.yml?label=CI)](https://github.com/danimm09/impactgraph/actions/workflows/ci.yml)
+
 **Model your architecture. Simulate failures. Understand what survives.**
 
 A local-first architecture resilience engine with deterministic static failure simulation, causal traces, resilience contracts, and architecture diff analysis.
