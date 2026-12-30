@@ -38,6 +38,38 @@ interface StoredWorkspace {
   history: HistoryEntry[]
 }
 
+interface PlannedFault {
+  id: string
+  target_type: TemporalTargetType
+  target: string
+  state: 'DEGRADED' | 'UNAVAILABLE'
+  inject_at_ms: number
+  recover_at_ms: number
+}
+
+function getTargetOptions(architecture: Architecture, targetType: TemporalTargetType) {
+  if (targetType === 'component') {
+    return architecture.components.map((component) => ({
+      value: component.id,
+      label: (component.name || component.id) + ' · ' + component.kind,
+    }))
+  }
+  if (targetType === 'failure_domain') {
+    const domains = new Set([
+      ...(architecture.failure_domains || []).map((domain) => domain.id),
+      ...architecture.components.flatMap((component) => [
+        ...(component.failure_domains || []),
+        ...(component.failure_domain ? [component.failure_domain] : []),
+      ]),
+    ])
+    return [...domains].sort().map((id) => ({ value: id, label: id }))
+  }
+  return architecture.dependency_groups.flatMap((group) => group.providers.map((provider) => ({
+    value: group.id + '::' + provider,
+    label: group.id + ' → ' + provider,
+  })))
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -151,6 +183,7 @@ export function TimelineLab({ architecture }: { architecture: Architecture }) {
   const [faultState, setFaultState] = useState<'DEGRADED' | 'UNAVAILABLE'>('UNAVAILABLE')
   const [injectAt, setInjectAt] = useState(5_000)
   const [recoverAt, setRecoverAt] = useState(25_000)
+  const [additionalFaults, setAdditionalFaults] = useState<PlannedFault[]>([])
   const [running, setRunning] = useState(false)
   const [currentResult, setCurrentResult] = useState<TemporalSimulationResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -158,28 +191,7 @@ export function TimelineLab({ architecture }: { architecture: Architecture }) {
   const [compareLeftId, setCompareLeftId] = useState('')
   const [compareRightId, setCompareRightId] = useState('')
 
-  const targetOptions = useMemo(() => {
-    if (targetType === 'component') {
-      return architecture.components.map((component) => ({
-        value: component.id,
-        label: (component.name || component.id) + ' · ' + component.kind,
-      }))
-    }
-    if (targetType === 'failure_domain') {
-      const domains = new Set([
-        ...(architecture.failure_domains || []).map((domain) => domain.id),
-        ...architecture.components.flatMap((component) => [
-          ...(component.failure_domains || []),
-          ...(component.failure_domain ? [component.failure_domain] : []),
-        ]),
-      ])
-      return [...domains].sort().map((id) => ({ value: id, label: id }))
-    }
-    return architecture.dependency_groups.flatMap((group) => group.providers.map((provider) => ({
-      value: group.id + '::' + provider,
-      label: group.id + ' → ' + provider,
-    })))
-  }, [architecture, targetType])
+  const targetOptions = useMemo(() => getTargetOptions(architecture, targetType), [architecture, targetType])
 
   const selectedTarget = targetOptions.some((option) => option.value === target)
     ? target
@@ -232,34 +244,63 @@ export function TimelineLab({ architecture }: { architecture: Architecture }) {
       throw new Error('Event timestamps must be whole milliseconds.')
     }
     if (!selectedTarget) throw new Error('Select a valid target.')
-    if (injectAt < 0 || recoverAt <= injectAt || recoverAt > durationMs) {
-      throw new Error('Recovery must occur after injection and no later than the end of the timeline.')
+    const plans: PlannedFault[] = [
+      { id: 'primary', target_type: targetType, target: selectedTarget, state: faultState, inject_at_ms: injectAt, recover_at_ms: recoverAt },
+      ...additionalFaults,
+    ]
+    if (plans.length > 250) throw new Error('A timeline can contain at most 250 fault windows in this editor.')
+    const events: TemporalEvent[] = []
+    for (const plan of plans) {
+      const options = getTargetOptions(architecture, plan.target_type)
+      if (!options.some((option) => option.value === plan.target)) {
+        throw new Error('Choose a valid target for every fault window.')
+      }
+      if (!Number.isSafeInteger(plan.inject_at_ms) || !Number.isSafeInteger(plan.recover_at_ms)
+        || plan.inject_at_ms < 0 || plan.recover_at_ms <= plan.inject_at_ms || plan.recover_at_ms > durationMs) {
+        throw new Error('Every recovery must occur after injection and no later than the end of the timeline.')
+      }
+      events.push(...buildEvents(plan.inject_at_ms, plan.recover_at_ms, plan.target_type, plan.target, plan.state))
     }
     return {
       version: 1,
       scenario: { id: makeScenarioId(name), name },
       duration_ms: durationMs,
       sample_interval_ms: sampleIntervalMs,
-      events: buildEvents(injectAt, recoverAt, targetType, selectedTarget, faultState),
+      events: events.sort((left, right) => left.at_ms - right.at_ms || left.target.localeCompare(right.target)),
     }
   }
 
   const applyScenario = (payload: TemporalScenario) => {
-    const inject = payload.events.find((event) => event.action === 'inject')
-    const recovery = inject && payload.events.find((event) =>
-      event.action === 'recover'
-      && event.target_type === inject.target_type
-      && event.target === inject.target,
-    )
+    const injections = payload.events.filter((event) => event.action === 'inject')
+    const toPlan = (inject: TemporalEvent, index: number): PlannedFault => {
+      const recovery = payload.events.find((event) =>
+        event.action === 'recover'
+        && event.target_type === inject.target_type
+        && event.target === inject.target,
+      )
+      return {
+        id: 'loaded-' + index,
+        target_type: inject.target_type,
+        target: inject.target,
+        state: inject.state || 'UNAVAILABLE',
+        inject_at_ms: inject.at_ms,
+        recover_at_ms: recovery?.at_ms ?? Math.min(payload.duration_ms, inject.at_ms + 1),
+      }
+    }
+    const first = injections[0]
     setScenarioName(payload.scenario.name || payload.scenario.id)
     setDurationMs(payload.duration_ms)
     setSampleIntervalMs(payload.sample_interval_ms)
-    if (inject) {
-      setTargetType(inject.target_type)
-      setTarget(inject.target)
-      if (inject.state) setFaultState(inject.state)
-      setInjectAt(inject.at_ms)
-      setRecoverAt(recovery?.at_ms ?? Math.min(payload.duration_ms, inject.at_ms + 1))
+    if (first) {
+      const primary = toPlan(first, 0)
+      setTargetType(primary.target_type)
+      setTarget(primary.target)
+      setFaultState(primary.state)
+      setInjectAt(primary.inject_at_ms)
+      setRecoverAt(primary.recover_at_ms)
+      setAdditionalFaults(injections.slice(1).map((inject, index) => toPlan(inject, index + 1)))
+    } else {
+      setAdditionalFaults([])
     }
     setCurrentResult(null)
     setError(null)
@@ -363,6 +404,38 @@ export function TimelineLab({ architecture }: { architecture: Architecture }) {
           <label>Recover at (ms)<input type="number" min={1} max={durationMs} value={recoverAt} onChange={(event) => setRecoverAt(Number(event.target.value))} /></label>
         </div>
         <div className="form-hint">The engine samples at regular intervals and at each exact event timestamp. Recovery restores the modeled target to its declared baseline; it does not operate a real service.</div>
+        <div className="timeline-additional">
+          <div className="timeline-additional-heading"><strong>Additional fault windows</strong><button className="text-button" disabled={additionalFaults.length >= 9} onClick={() => {
+            const options = getTargetOptions(architecture, 'component')
+            const fallback = options.find((option) => option.value !== selectedTarget)?.value || options[0]?.value || ''
+            setAdditionalFaults((current) => [...current, {
+              id: 'fault-' + Date.now().toString(36) + '-' + current.length,
+              target_type: 'component',
+              target: fallback,
+              state: 'UNAVAILABLE',
+              inject_at_ms: 30_000,
+              recover_at_ms: 45_000,
+            }])
+          }}>+ Add fault window</button></div>
+          {additionalFaults.length === 0 ? <p className="muted">Add more independent fault/recovery pairs to model overlapping outages.</p> : additionalFaults.map((plan, index) => {
+            const options = getTargetOptions(architecture, plan.target_type)
+            const selected = options.some((option) => option.value === plan.target) ? plan.target : options[0]?.value || ''
+            const update = (patch: Partial<PlannedFault>) => setAdditionalFaults((current) => current.map((item) => item.id === plan.id ? { ...item, ...patch } : item))
+            return <div className="timeline-additional-row" key={plan.id}>
+              <div className="timeline-additional-title"><strong>Fault window {index + 2}</strong><button className="icon-button danger-icon" aria-label={'Remove fault window ' + (index + 2)} onClick={() => setAdditionalFaults((current) => current.filter((item) => item.id !== plan.id))}><Trash2 size={13} /></button></div>
+              <label>Target type<select value={plan.target_type} onChange={(event) => {
+                const nextType = event.target.value as TemporalTargetType
+                update({ target_type: nextType, target: getTargetOptions(architecture, nextType)[0]?.value || '' })
+              }}><option value="component">Component</option><option value="failure_domain">Failure domain</option><option value="dependency_edge">Dependency edge</option></select></label>
+              <label>Target<select value={selected} onChange={(event) => update({ target: event.target.value })}>{options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
+              <div className="timeline-field-row">
+                <label>State<select value={plan.state} onChange={(event) => update({ state: event.target.value as 'DEGRADED' | 'UNAVAILABLE' })}><option value="UNAVAILABLE">UNAVAILABLE</option><option value="DEGRADED">DEGRADED</option></select></label>
+                <label>Inject (ms)<input type="number" min={0} value={plan.inject_at_ms} onChange={(event) => update({ inject_at_ms: Number(event.target.value) })} /></label>
+                <label>Recover (ms)<input type="number" min={1} value={plan.recover_at_ms} onChange={(event) => update({ recover_at_ms: Number(event.target.value) })} /></label>
+              </div>
+            </div>
+          })}
+        </div>
         <div className="timeline-buttons">
           <button className="primary-button" disabled={running || !selectedTarget} onClick={() => void runScenario()}>{running ? <span className="spin">↻</span> : <Play size={15} />}{running ? 'Running…' : 'Run timeline'}</button>
           <button className="secondary-button" disabled={!selectedTarget} onClick={saveScenario}><Save size={15} /> Save scenario</button>
