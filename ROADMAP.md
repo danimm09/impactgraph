@@ -1,63 +1,99 @@
 # Roadmap
 
-This roadmap distinguishes shipped functionality from ideas. A roadmap item is not implemented merely because it appears here.
+This roadmap separates the proposed 1.0 product scope from release-readiness work and post-1.0 research. A future idea is not implemented merely because it appears here.
 
-## v0.3 — static analysis and workbench improvements (alpha)
+## ImpactGraph 1.0 — candidate feature scope
 
-- [x] Typed architecture, scenario, and resilience-policy models.
-- [x] Duplicate-key rejecting YAML parsing and bounded input size/depth.
-- [x] DAG-based, provider-first deterministic propagation and explicit cycle rejection.
-- [x] Causal trace IDs and root-cause links.
-- [x] Hierarchical failure-domain entities and inherited ancestor outages.
-- [x] Single-component and declared-domain outage analysis.
-- [x] Aggregate resilience contract assertions and architecture diff.
-- [x] Dependency provenance metadata and evidence requirements.
-- [x] Conservative Docker Compose importer with human-readable review report.
-- [x] Immutable per-analysis graph indexes and optimized BFS path reconstruction.
-- [x] Bounded minimal component cut-set enumeration with inclusion-minimal pruning and explicit incomplete-result semantics.
-- [x] Structural failure-importance signals without probability claims.
-- [x] Model-quality findings for unplaced critical components, isolated components, and unused domains.
-- [x] API request/model/concurrency bounds and optional bearer-token protection for remote data routes.
-- [x] Persistent Cytoscape graph, explicit dependency-group nodes, filter updates without relayout, and accessible graph navigator.
-- [x] Frontend API timeout/cancellation/error handling and utility tests.
-- [x] Package examples, generated JSON schemas, reusable GitHub Actions integration, and regression tests.
+The following capabilities are implemented in the current release-candidate branch. They remain subject to the correctness, security, documentation, and release gates below.
 
-## v0.4 — infrastructure import foundations
+### Architecture model and static resilience analysis
 
-- [x] Conservative Kubernetes manifest importer for workloads, Services, and Ingress resources, with explicit inferred relationships and review output.
-- [x] Terraform JSON snapshot importer with nested-module traversal, managed-resource mapping, and provisioning-order review metadata; no HCL execution or runtime-edge assumptions.
-- [x] Third-party importer entry-point contract with validation of plugin outputs and explicit trust warnings.
+- [x] Strict Pydantic architecture, scenario, and policy models.
+- [x] Duplicate-key rejecting safe YAML parsing with bounded input size, structure size, and depth.
+- [x] Directed dependency groups with all, any, quorum, and optional semantics.
+- [x] Deterministic provider-first DAG propagation, causal traces, root-fault links, and explicit cycle rejection.
+- [x] Hierarchical failure domains, inherited parent outages, and correlated quorum analysis.
+- [x] Single-component and declared-domain outage analysis, structural findings, and model-quality diagnostics.
+- [x] Resilience contracts with component and aggregate assertions, CI exit codes, and SARIF output.
+- [x] Architecture diff across components, dependencies, and failure-domain topology, including explicit incomplete-comparison reporting.
+- [x] Bounded minimal component cut-set enumeration with inclusion-minimal pruning and incomplete-result semantics.
+- [x] Immutable per-analysis graph indexes, optimized path reconstruction, and large-graph benchmark tooling.
 
-## Remaining v1.0 scope and later extensions
+### Infrastructure and evidence
 
-- [x] Timeline scenario editor with multiple fault windows, local save/load, JSON import/export, and bounded local run history.
-- [x] Comparison of saved timeline runs with per-component state-duration deltas and architecture-snapshot compatibility checks.
-- [x] Graph clustering by component kind, shortest declared-path highlighting, minimap navigation, accessible paginated navigator, and bounded large-graph layout selection.
-- [x] Failure-domain hierarchy editor with parent-cycle protection, component membership assignment, local draft persistence, JSON import/export, and draft analysis/simulation API endpoints.
-- [x] Bounded eight-entry LRU caches for draft analysis results and simulation-engine indexes, keyed by canonical serialized architecture content.
-- [ ] Incremental/partial graph recomputation keyed by architecture and scenario deltas (current caches reuse complete results/indexes; they do not recompute changed subgraphs).
-- [x] Read-only Prometheus text snapshot adapter with explicit metric/label mapping, freshness/conflict handling, and observed-state simulation baselines.
-- [ ] Live metric scraping/stream adapters and multi-snapshot time-window evidence (the current adapter never connects to or polls a Prometheus server).
-- [x] Bounded deterministic discrete-event fault/recovery timeline with dependency-edge injection, event-boundary sampling, and exact state dwell-time accounting.
-- [ ] Extend the temporal engine with retry and circuit-breaker policies, latency/throughput/capacity models, and queue dynamics.
-- [x] Reproducible, seeded user-supplied Monte Carlo availability estimates with bounded exponential failure/repair profiles, system and component distributions, and explicit assumption warnings; no universal or observed failure probabilities are claimed.
-- [x] Versioned /api/v1 routes and a documented compatibility/deprecation policy for the 1.x line; final stable behavior remains gated on cross-platform and independent review.
-- [ ] Complete cross-platform CI validation on Ubuntu, Windows, and macOS with Python 3.11–3.13 on the final release candidate; an independent semantics/security review also remains required for v1.0.
-- [x] Reproducible frontend lockfile and locked CI installation.
-- [x] Release workflow builds and attaches a separately versioned web workbench archive alongside the Python wheel and source distribution; actual 1.0 publication remains gated below.
+- [x] Conservative Docker Compose importer with review output.
+- [x] Kubernetes manifest importer with explicit inferred relationships and review output.
+- [x] Terraform JSON snapshot importer with provisioning-order metadata; no HCL execution or assumed runtime edges.
+- [x] Third-party importer entry-point contract with output validation and executable-plugin trust warnings.
+- [x] Dependency provenance for declared, imported, observed, and inferred relationships.
 
+### Timeline, observations, and estimates
 
-## Observability roadmap
+- [x] Deterministic discrete-event fault/recovery timelines for components, failure domains, and dependency edges.
+- [x] Exact event-boundary sampling, dwell-time accounting, and hard event/sample/state-cell budgets.
+- [x] Read-only Prometheus text snapshot ingestion with explicit metric mapping, freshness/conflict handling, and observed-state replay. No live scraping.
+- [x] Seeded Monte Carlo estimates using explicit per-component exponential failure/repair profiles, reproducible seeds, and sample/work budgets.
+- [x] Explicit documentation of sampling, statistical, and evidence limitations.
 
-- [x] Conservative read-only Prometheus text snapshot parser with bounded input, explicit metric/state mapping, freshness checks, and stale/future/conflict/unsupported/unmapped reporting.
-- [x] Feed validated observed component states into client-supplied what-if simulations with explicit observed-baseline trace roots.
+### API and workbench
+
+- [x] Versioned /api/v1 surface and documented compatibility/deprecation policy.
+- [x] Local FastAPI service with request/model/concurrency bounds and opt-in bearer authentication for remote service use.
+- [x] Client-supplied architecture drafts with bounded content-keyed analysis/index caches.
+- [x] React/Cytoscape workbench with architecture exploration, failure-domain editing, simulation, timeline lab, local history, import/export, comparison, and graph navigation.
+- [x] Frontend timeout, cancellation, structured response validation, and utility tests.
+- [x] Reproducible Python and npm lockfiles, generated schemas, example models, and a release workflow for wheel, source distribution, and web archive.
+
+## Remaining 1.0 release gates
+
+These are not new product features. They are required proof and governance before calling the project stable.
+
+- [ ] All nine Python OS/version matrix cells pass on the exact final commit: Ubuntu, Windows, and macOS × Python 3.11, 3.12, and 3.13.
+- [ ] Frontend audit, tests, type-check, and production build pass on the exact final commit.
+- [ ] Python coverage remains at least 85%; Ruff, dependency audit, and generated-schema checks pass.
+- [ ] Wheel and source distribution pass content verification and isolated installation/CLI smoke tests.
+- [ ] The web workbench archive is built from the same release candidate and its tests, type-check, and production build pass.
+- [ ] Every advertised capability has an end-to-end example and documented assumptions.
+- [ ] An independent reviewer checks propagation semantics, failure-domain correlation, temporal ordering, importer assumptions, cut-set completeness, and Monte Carlo interpretation.
+- [ ] An independent security review covers YAML/import parsers, API boundaries, report rendering, and executable plugin trust.
+- [ ] Protect main with required checks and PR-only updates; block force pushes and branch deletion.
+- [ ] Enable private vulnerability reporting and update SECURITY.md with the exact reporting path.
+- [ ] Complete a clean installation from the proposed tag on a separate machine.
+- [ ] Align Python, web, and citation versions/classifiers to stable 1.0.0 only after the above gates pass.
+- [ ] Run the stable release workflow from main and inspect the tag, release notes, wheel, sdist, and web archive.
+
+The authoritative, commit-specific gate is [RELEASE_CHECKLIST_1.0.0.md](RELEASE_CHECKLIST_1.0.0.md). Do not publish 1.0.0 while any required item remains unchecked.
+
+## Post-1.0 research backlog
+
+These ideas are intentionally outside the 1.0 contract. They should be designed and delivered as separately scoped work after the first stable release, rather than delaying 1.0 indefinitely.
+
+### Incremental architecture analysis
+
+- [ ] Incremental or partial graph recomputation keyed by architecture and scenario deltas. Current caches reuse complete analyses and indexes; they do not recompute changed subgraphs.
+
+### Live telemetry and evidence
+
 - [ ] Live Prometheus scraping/polling with authentication, secure secret storage, retry/backoff, rate limits, tenancy isolation, and lifecycle management.
-- [ ] Prometheus query support for histograms, summaries, SLI/SLO calculations, latency distributions, throughput, saturation, and alert-rule evaluation.
+- [ ] Multi-snapshot time-window evidence and temporal comparison of observations.
+- [ ] Prometheus histograms/summaries, SLI/SLO calculations, latency distributions, throughput, saturation, and alert-rule evaluation.
 - [ ] Additional telemetry providers and a reviewed observation-adapter plugin contract.
 
+### Operational and performance simulation
 
-## Reliability analysis roadmap
+- [ ] Extend temporal simulation with retry and circuit-breaker policies.
+- [ ] Model latency, throughput, workload arrival, capacity, bounded queues, and recovery timing.
 
-- [x] Reproducible seeded Monte Carlo availability estimation with per-component exponential failure/repair profiles, bounded sample steps and component-sample work, dependency propagation, system availability and per-component distributions.
-- [ ] Discrete-event operational performance simulation for workload arrival, latency, throughput, capacity, bounded queues, retries, circuit breakers and recovery timing.
-- [ ] Empirical and correlated reliability distributions, common-cause/failure-domain correlation, and validated calibration against observed production histories.
+### Empirical and correlated reliability
+
+- [ ] Common-cause and failure-domain-correlated reliability distributions.
+- [ ] Empirical calibration and validation against observed production histories.
+- [ ] Alternative failure and repair distributions beyond independent exponential per-component profiles.
+
+## Historical implementation milestones
+
+- **v0.3 alpha:** static dependency modeling, deterministic propagation, resilience contracts, diff analysis, failure-domain analysis, cut sets, model-quality findings, API, and initial workbench.
+- **v0.4 foundations:** conservative infrastructure import, importer extensibility, and related review/provenance contracts.
+- **1.0 candidate:** temporal analysis, expanded workbench, Prometheus snapshot evidence, Monte Carlo estimates, API compatibility policy, and release hardening.
+
+ImpactGraph 1.0 is a local-first, model-based architecture resilience tool. It does not claim to observe live production, discover every runtime edge, execute chaos experiments, or predict empirical failure probabilities.
