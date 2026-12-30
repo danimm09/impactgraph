@@ -35,10 +35,9 @@ item is verified on the exact commit proposed for release.
 - [ ] Web workbench archive is built from the same tag and passes import, tests,
       type-check, and production build.
 - [ ] A reviewer who did not implement the core engine reviews propagation
-      semantics, domain correlation, edge faults, temporal ordering, and
-      incomplete cut-set results.
-- [ ] A reviewer who did not implement importers/API reviews parser limits,
-      plugin trust boundaries, request bounds, auth behavior, and report escaping.
+      semantics, domain correlation, edge faults, temporal ordering, incomplete
+      cut-set results, and Monte Carlo transition/sampling/confidence-interval
+      assumptions and reproducibility.
 - [ ] Protect `main` with required PR reviews/checks; disable force pushes and
       deletion.
 - [ ] Enable GitHub private vulnerability reporting and verify the private
@@ -63,9 +62,12 @@ item is verified on the exact commit proposed for release.
 ImpactGraph 1.0 is a local-first, model-based architecture resilience tool.
 It does not claim to observe live production, discover every runtime edge,
 execute chaos experiments, or predict real-world failure probabilities.
-Temporal timelines are discrete and deterministic; retries, circuit-breaker
-behavior, latency, throughput, queueing, capacity, and stochastic Monte Carlo
-analysis remain future extensions unless separately specified and validated.
+Temporal timelines are discrete and deterministic. The included Monte Carlo
+mode is limited to independent exponential per-component failure/repair
+profiles at a fixed sample interval; empirical calibration, common-cause and
+failure-domain-correlated distributions, and validation against production
+histories remain future work. Retries, circuit-breaker behavior, latency,
+throughput, queueing, and capacity also remain outside the 1.0 contract.
 
 The project must not claim to be stable merely by changing a badge, package
 version, or release title. The quality, governance, and independent-review
