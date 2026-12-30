@@ -39,6 +39,7 @@ from .reporters import (
 from .sarif import contracts_to_sarif
 from .simulation import SimulationEngine, SimulationError
 from .temporal import TemporalSimulationEngine
+from .observability import PrometheusObservationMapping, observe_prometheus_snapshot
 
 app = typer.Typer(
     name="impactgraph",
@@ -594,6 +595,35 @@ def diff_command(
     ):
         raise typer.Exit(code=1)
 
+
+
+@app.command("observe-prometheus")
+def observe_prometheus_command(
+    model: Path = typer.Option(..., "--model", "-m", exists=True, readable=True, help="Architecture YAML file."),
+    snapshot: Path = typer.Argument(..., exists=True, readable=True, help="Prometheus text exposition snapshot."),
+    mapping: Path | None = typer.Option(None, "--mapping", exists=True, readable=True, help="Optional JSON observation mapping."),
+    observed_at_ms: int | None = typer.Option(None, "--observed-at-ms", min=0, help="Snapshot capture time as Unix milliseconds; defaults to now."),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Optional JSON report destination."),
+) -> None:
+    """Import a local Prometheus text snapshot using explicit status mappings."""
+    try:
+        architecture = load_architecture(model)
+        exposition = snapshot.read_text(encoding="utf-8")
+        selected_mapping = (
+            PrometheusObservationMapping.model_validate_json(mapping.read_text(encoding="utf-8"))
+            if mapping else None
+        )
+        capture_time = observed_at_ms if observed_at_ms is not None else time.time_ns() // 1_000_000
+        report = observe_prometheus_snapshot(
+            architecture,
+            exposition,
+            observed_at_ms=capture_time,
+            mapping=selected_mapping,
+        )
+    except (ModelLoadError, ValueError, UnicodeDecodeError) as exc:
+        console.print(f"[red]Prometheus snapshot import failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    _write_or_print(to_json(report.model_dump(mode="json")), output)
 
 
 @app.command("simulate-timeline")
