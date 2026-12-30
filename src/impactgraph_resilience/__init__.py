@@ -8,6 +8,7 @@ from .models import Architecture, Scenario, State
 from .simulation import SimulationEngine
 from .temporal import TemporalScenario, TemporalSimulationEngine
 from .observability import PrometheusObservationMapping, PrometheusObservationReport, observe_prometheus_snapshot
+from .reliability import ComponentReliabilityProfile, MonteCarloRequest, MonteCarloReport, run_monte_carlo
 
 __version__ = "0.3.0a3"
 
@@ -27,5 +28,9 @@ __all__ = [
     "PrometheusObservationMapping",
     "PrometheusObservationReport",
     "observe_prometheus_snapshot",
+    "ComponentReliabilityProfile",
+    "MonteCarloRequest",
+    "MonteCarloReport",
+    "run_monte_carlo",
 ]
 
