@@ -240,8 +240,7 @@ class SimulationEngine:
         for component_id, observed_state in sorted(observed_states.items()):
             declared_state = declared_states[component_id]
             root_id = f"observation:component:{component_id}"
-            if observed_state != declared_state:
-                event_id = f"observation-event:component:{component_id}"
+            event_id = f"observation-event:component:{component_id}"
                 trace.append(PropagationEvent(
                     event_id=event_id,
                     iteration=0,
@@ -255,7 +254,7 @@ class SimulationEngine:
                     root_fault_ids=(root_id,) if observed_state != State.HEALTHY else (),
                     contribution_state=observed_state.name,
                 ))
-                event_ids_by_component[component_id].append(event_id)
+            event_ids_by_component[component_id].append(event_id)
             if observed_state != State.HEALTHY:
                 roots_by_component[component_id].add(root_id)
 
