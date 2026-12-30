@@ -57,7 +57,7 @@ async function request<T>(
 }
 
 export const api = {
-  health: (signal?: AbortSignal) => request<{ status: string }>('/api/v1/health', { signal }),
+  health: (signal?: AbortSignal) => request<{ status: string; service: string; version: string }>('/api/v1/health', { signal }),
   architecture: (signal?: AbortSignal) => request<Architecture>('/api/v1/architecture', { signal }),
   analysis: (signal?: AbortSignal) => request<Analysis>('/api/v1/analysis', { signal }),
   component: (id: string, signal?: AbortSignal) => request<Record<string, unknown>>(`/api/v1/components/${encodeURIComponent(id)}`, { signal }),

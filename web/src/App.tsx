@@ -43,6 +43,7 @@ function App() {
   const [architecture, setArchitecture] = useState<Architecture | null>(null)
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   const [apiOnline, setApiOnline] = useState(false)
+  const [apiVersion, setApiVersion] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Component | null>(null)
@@ -83,6 +84,7 @@ function App() {
       ])
       if (sequence !== refreshSequence.current) return
       setApiOnline(health.status === 'ok')
+      setApiVersion(health.version)
       setArchitecture(model)
       setAnalysis(report)
       setBaselineJson((current) => current || JSON.stringify(model, null, 2))
@@ -90,6 +92,7 @@ function App() {
     } catch (err) {
       if (controller.signal.aborted || sequence !== refreshSequence.current) return
       setApiOnline(false)
+      setApiVersion('')
       setError(err instanceof Error ? err.message : 'Could not connect to the local API.')
     } finally {
       if (sequence === refreshSequence.current) setLoading(false)
@@ -195,7 +198,7 @@ function App() {
       </nav>
       <div className="sidebar-bottom">
         <div className="engine-status"><span className="status-dot" /><div><strong>Local engine online</strong><small>API · 127.0.0.1:8000</small></div></div>
-        <div className="version-label">IMPACTGRAPH v0.3.0a1 · ALPHA</div>
+        <div className="version-label">IMPACTGRAPH {apiVersion ? `v${apiVersion}` : 'VERSION UNKNOWN'} · ALPHA</div>
       </div>
     </aside>
 

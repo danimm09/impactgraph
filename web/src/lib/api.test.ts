@@ -7,6 +7,22 @@ afterEach(() => {
 })
 
 describe('API client', () => {
+  it('returns the installed backend version from the health endpoint', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      status: 'ok',
+      service: 'impactgraph-resilience',
+      version: '0.3.0a3',
+    }), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    })))
+
+    await expect(api.health()).resolves.toEqual({
+      status: 'ok',
+      service: 'impactgraph-resilience',
+      version: '0.3.0a3',
+    })
+  })
+
   it('encodes component identifiers and parses JSON responses', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ component: { id: 'db/primary' } }), {
       status: 200, headers: { 'Content-Type': 'application/json' },
