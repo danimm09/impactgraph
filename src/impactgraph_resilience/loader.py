@@ -131,3 +131,9 @@ def load_scenario(path: str | Path) -> Scenario:
 
 def load_policies(path: str | Path) -> PolicyFile:
     return _parse(path, PolicyFile)
+
+
+def load_temporal_scenario(path: str | Path):
+    from .temporal import TemporalScenario
+
+    return _parse(path, TemporalScenario)
