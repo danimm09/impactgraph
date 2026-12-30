@@ -92,7 +92,7 @@ Architecture responses include `provenance` and optional `evidence` on each depe
 
 ## Monte Carlo simulation
 
-\`POST /api/v1/simulate/monte-carlo\` accepts a client-supplied architecture
+`POST /api/v1/simulate/monte-carlo` accepts a client-supplied architecture
 and a nested Monte Carlo request. It returns system availability, a normal-
 approximation 95% confidence interval across independent trial estimates,
 and per-component mean/P05/P50/P95 availability, degraded fraction, and
@@ -204,31 +204,31 @@ See the [API compatibility policy](api-compatibility.md) for versioned contract,
 
 ## Prometheus snapshot observations
 
-\`POST /api/v1/observations/prometheus\` accepts a client-supplied architecture,
+`POST /api/v1/observations/prometheus` accepts a client-supplied architecture,
 Prometheus text exposition, optional capture timestamp in Unix milliseconds,
 and an optional explicit metric mapping. It returns fresh unambiguous mapped
 component states plus stale, ambiguous, unsupported and unmapped sample details.
 
-\`POST /api/v1/simulate/model\` accepts optional \`observed_states\`, a mapping of
-component IDs to \`HEALTHY\`, \`DEGRADED\`, or \`UNAVAILABLE\`. These states replace
+`POST /api/v1/simulate/model` accepts optional `observed_states`, a mapping of
+component IDs to `HEALTHY`, `DEGRADED`, or `UNAVAILABLE`. These states replace
 the declared initial state for those components only. Trace entries identify
 an observed baseline separately from scenario-injected failures. A snapshot is
 user-supplied evidence, not proof of causation or a live monitoring connection.
 
-See \`docs/observability.md\` for the text format, default metric mappings,
+See `docs/observability.md` for the text format, default metric mappings,
 freshness semantics, size limits, CLI and workbench workflow.
 
 
 ## Monte Carlo reliability estimation
 
-\`POST /api/v1/simulate/monte-carlo\` accepts a client-supplied architecture and
-a bounded \`request\` object containing \`horizon_hours\`,
-\`sample_interval_minutes\`, \`trials\`, \`seed\`, \`profiles\`, and optional
-\`system_component_ids\`. Each profile specifies a component ID,
-\`failure_rate_per_hour\`, and \`repair_time_hours\`. Limits are enforced by the
+`POST /api/v1/simulate/monte-carlo` accepts a client-supplied architecture and
+a bounded `request` object containing `horizon_hours`,
+`sample_interval_minutes`, `trials`, `seed`, `profiles`, and optional
+`system_component_ids`. Each profile specifies a component ID,
+`failure_rate_per_hour`, and `repair_time_hours`. Limits are enforced by the
 request model and total sample-step budget.
 
 The result includes the mean system availability, a normal-approximation
 95% confidence interval across independent trial-level estimates, and P05/P50/P95
-per-component availability. See \`docs/reliability.md\` for assumptions, formulas
+per-component availability. See `docs/reliability.md` for assumptions, formulas
 and interpretation limits.
