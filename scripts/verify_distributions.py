@@ -52,7 +52,13 @@ def verify_sdist(path: Path, expected_version: str) -> None:
             name for name in names
             if name.endswith(".egg-info/PKG-INFO")
         ]
-        project_files = [name for name in names if name == f"{path.stem}/pyproject.toml"]
+        root_dirs = {name.split("/", 1)[0] for name in names if "/" in name}
+        if len(root_dirs) != 1:
+            raise SystemExit(
+                f"Expected one source-distribution root directory, found {sorted(root_dirs)}"
+            )
+        root_dir = next(iter(root_dirs))
+        project_files = [name for name in names if name == f"{root_dir}/pyproject.toml"]
         if missing:
             raise SystemExit(f"Source distribution is missing required package files: {missing}")
         if len(metadata_paths) != 1:
