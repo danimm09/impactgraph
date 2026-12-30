@@ -27,7 +27,7 @@ class TemporalEvent(StrictModel):
     at_ms: int = Field(ge=0, le=MAX_TEMPORAL_DURATION_MS)
     action: Literal["inject", "recover"]
     target_type: Literal["component", "failure_domain", "dependency_edge"] = "component"
-    target: str = Field(min_length=1, max_length=256)
+    target: str = Field(min_length=1, max_length=258)
     state: Literal[State.DEGRADED, State.UNAVAILABLE] | None = None
     reason: str = Field(default="Temporal scenario event", min_length=1, max_length=2000)
 
