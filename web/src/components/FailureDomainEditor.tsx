@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import type { ChangeEvent } from 'react'
 import { Download, FileUp, Network, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { api } from '../lib/api'
 import type { Analysis, Architecture, FailureDomain, PrometheusObservationReport, SimulationResult, State } from '../types'
@@ -95,6 +94,7 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
     setDraft(next)
     setAnalysis(null)
     setSimulation(null)
+    setObservations(null)
     setError(null)
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
@@ -205,14 +205,26 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
     setBusy('analysis')
     setError(null)
     setNotice(null)
+    setObservations(null)
     try {
-      const report = await api.observePrometheus(draft, prometheusText, Date.now(), {
+      const observedAtMs = Date.now()
+      const mapping = {
         component_label: componentLabel,
         state_metric_name: stateMetric,
         availability_metric_name: availabilityMetric,
         stale_after_ms: staleAfterMs,
-        state_values: { '0': 'HEALTHY', '1': 'DEGRADED', '2': 'UNAVAILABLE' },
-      })
+        state_values: { '0': 'HEALTHY' as const, '1': 'DEGRADED' as const, '2': 'UNAVAILABLE' as const },
+      }
+      const requestBytes = new TextEncoder().encode(JSON.stringify({
+        architecture: draft,
+        exposition: prometheusText,
+        observed_at_ms: observedAtMs,
+        mapping,
+      })).byteLength
+      if (requestBytes > 2 * 1024 * 1024) {
+        throw new Error('The complete observation request exceeds the API 2 MiB limit. Reduce the snapshot or model size.')
+      }
+      const report = await api.observePrometheus(draft, prometheusText, observedAtMs, mapping)
       setObservations(report)
       setNotice('Snapshot imported. Only fresh, unambiguous mapped states will seed the next draft simulation.')
     } catch (err) {
