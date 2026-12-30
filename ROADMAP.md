@@ -58,6 +58,6 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 
 ## Reliability analysis roadmap
 
-- [x] Reproducible seeded Monte Carlo availability estimation with per-component exponential failure/repair profiles, bounded sample steps, dependency propagation, system availability and per-component distributions.
+- [x] Reproducible seeded Monte Carlo availability estimation with per-component exponential failure/repair profiles, bounded sample steps and component-sample work, dependency propagation, system availability and per-component distributions.
 - [ ] Discrete-event operational performance simulation for workload arrival, latency, throughput, capacity, bounded queues, retries, circuit breakers and recovery timing.
 - [ ] Empirical and correlated reliability distributions, common-cause/failure-domain correlation, and validated calibration against observed production histories.
