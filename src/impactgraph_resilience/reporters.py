@@ -63,18 +63,28 @@ def analysis_markdown(data: dict[str, Any]) -> str:
 
 def to_html(data: dict[str, Any]) -> str:
     """Render a self-contained, safely escaped simulation report."""
-    scenario = html.escape(data["scenario"]["name"])
+    scenario = html.escape(str(data["scenario"]["name"]), quote=True)
+    scenario_id = html.escape(str(data["scenario"]["id"]), quote=True)
+    valid_states = {"healthy", "degraded", "unavailable"}
     cards = "".join(
-        f'<tr><td>{html.escape(component)}</td><td class="{state.lower()}">{state}</td></tr>'
+        (
+            f"<tr><td>{html.escape(str(component), quote=True)}</td>"
+            f'<td class="{str(state).lower() if str(state).lower() in valid_states else "unknown"}">'
+            f"{html.escape(str(state), quote=True)}</td></tr>"
+        )
         for component, state in sorted(data["states"].items())
     )
     traces = "".join(
-        f"<li><strong>{html.escape(event['component'])}</strong>: "
-        f"{event['previous_state']} → <strong>{event['new_state']}</strong> — "
-        f"{html.escape(event['explanation'])}</li>"
+        f"<li><strong>{html.escape(str(event['component']), quote=True)}</strong>: "
+        f"{html.escape(str(event['previous_state']), quote=True)} → "
+        f"<strong>{html.escape(str(event['new_state']), quote=True)}</strong> — "
+        f"{html.escape(str(event['explanation']), quote=True)}</li>"
         for event in data["trace"]
     ) or "<li>No state transitions were required.</li>"
-    summary = data["summary"]
+    summary = {
+        key: html.escape(str(value), quote=True)
+        for key, value in data["summary"].items()
+    }
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpactGraph report — {scenario}</title>
@@ -87,7 +97,7 @@ body{{max-width:980px;margin:48px auto;padding:0 24px}}h1{{font-size:2rem}}.mute
 @media(max-width:650px){{.cards{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
 </style></head><body>
 <p class="muted">IMPACTGRAPH / SIMULATION REPORT</p><h1>{scenario}</h1>
-<p class="muted">Scenario ID: {html.escape(data['scenario']['id'])}</p>
+<p class="muted">Scenario ID: {scenario_id}</p>
 <div class="cards"><div class="card">Components<strong>{summary['component_count']}</strong></div>
 <div class="card">Affected<strong>{summary['affected_count']}</strong></div>
 <div class="card">Degraded<strong>{summary['degraded_count']}</strong></div>
@@ -195,5 +205,17 @@ def diff_markdown(data: dict[str, Any]) -> str:
         if not resilience.get(key):
             lines.append("- None")
         lines.append("")
+    uncompared = resilience.get("uncompared_failure_domains", {})
+    added_uncompared = uncompared.get("added_in_after", [])
+    removed_uncompared = uncompared.get("removed_from_after", [])
+    lines += [
+        "### Failure-domain comparison scope",
+        f"- Shared failure domains compared: **{resilience.get('compared_failure_domains', 0)}**",
+        "- Added domains not compared: "
+        + (", ".join(f"`{item}`" for item in added_uncompared) or "None"),
+        "- Removed domains not compared: "
+        + (", ".join(f"`{item}`" for item in removed_uncompared) or "None"),
+        "",
+    ]
     lines += ["## Assumptions", "", *[f"- {item}" for item in data["assumptions"]], ""]
     return "\n".join(lines)

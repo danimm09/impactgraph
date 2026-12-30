@@ -2,15 +2,44 @@
 
 All notable changes to ImpactGraph Resilience are documented here.
 
+## [Unreleased]
+
+### Added
+- Static Kubernetes manifest and Terraform JSON importers with separate human-review reports; uncertain provisioning or selector references are never silently treated as verified runtime dependencies.
+- Third-party infrastructure importer entry-point contract with output validation and explicit plugin trust warnings.
+- Bounded deterministic temporal fault/recovery simulation for components, failure domains, and individual dependency edges, with exact event-boundary samples and per-component dwell-time accounting.
+- Workbench Timeline Lab with multiple fault windows, local scenario save/load, JSON import/export, bounded replay history, and duration comparison.
+- Failure-domain hierarchy editor with cycle-safe parent edits, component membership assignment, local architecture drafts, JSON import/export, and draft analysis/simulation.
+- Read-only Prometheus text snapshot ingestion through CLI, API, and workbench, including explicit component/metric mapping, freshness/conflict reporting, and observed-state replay.
+- Strict observed-state replay command that rejects duplicate JSON keys, unknown components, invalid states, and oversized reports.
+- Versioned API v1 compatibility/deprecation policy and stable 1.0 release checklist.
+- Seeded Monte Carlo availability estimation in CLI, API, and workbench using bounded exponential failure/repair profiles, per-component distributions, system availability intervals, and explicit assumption warnings.
+
+### Changed
+- Draft analysis and simulation reuse bounded LRU caches keyed by canonical architecture content.
+- Release workflow distinguishes preview versions from stable versions and attaches a separately versioned web workbench archive.
+- Frontend and Python package versions are checked for consistency.
+
+### Security
+- Bound Prometheus exposition, sample, line, label, mapping, timestamp, request-body, and saved-report sizes.
+- Reject malformed UTF-8, non-finite/out-of-range timestamps, ambiguous samples, and duplicate keys in observation JSON files.
+- Keep Prometheus ingestion snapshot-only: no scraping, polling, credentials, or infrastructure mutation.
+
 ## [0.3.0a3] - 2026-12-30
 
 ### Fixed
-- Align the built distribution version with the public module/CLI version and enforce the invariant in CI and the tagged release workflow.
-- Preserve the existing Python and frontend quality gates while documenting the exact remaining release requirements.
+- Correct resilience diff semantics: failure-domain outage outcomes are compared only for IDs shared by both architecture versions; one-sided domains are explicitly reported as non-comparable.
+- Include descendants in the affected-component list for parent failure-domain outage findings.
+- Fix CLI terminal analysis cycle-count rendering and create missing parent directories for Mermaid graph exports.
+- Escape all dynamic HTML report state values and restrict CSS state classes to supported values.
+- Include `pyproject.toml` in the source distribution manifest and validate its metadata/resources in the sdist.
+- Read the displayed web-workbench engine version from the API health response rather than a stale hard-coded version.
 
 ### Added
-- Tagged release workflow with version/tag validation, Python tests, lint, dependency audit, generated-schema verification, wheel resource checks, and an installed-wheel smoke test.
-- Automated GitHub prerelease publication from verified artifacts after all release checks pass.
+- CLI and API regression coverage for output formats, overwrite protection, cut sets, server safety, bearer-token checks, and request limits.
+- Cross-platform CI matrix for Python 3.11–3.13 on Ubuntu, Windows, and macOS, with an 85% coverage floor.
+- Release workflow with version/tag validation, Python tests, lint, dependency audits, generated-schema verification, and wheel+sdist content checks.
+- Isolated wheel and source-distribution installation smoke tests that run the CLI outside the source tree.
 - A release checklist for the current alpha candidate.
 
 ### Performance

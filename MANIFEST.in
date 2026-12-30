@@ -1,4 +1,5 @@
 include README.md
+include pyproject.toml
 include LICENSE
 include CHANGELOG.md
 include ROADMAP.md
@@ -13,3 +14,4 @@ include THREAT_MODEL.md
 include CITATION.cff
 include RELEASE_AUDIT_0.3.0a1.md
 include RELEASE_CHECKLIST_0.3.0a1.md
+include RELEASE_CHECKLIST_0.3.0a3.md

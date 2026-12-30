@@ -12,11 +12,11 @@
 
 A local-first architecture resilience engine with deterministic static failure simulation, causal traces, resilience contracts, and architecture diff analysis.
 
-[Quick start](#quick-start) · [Configuration](docs/configuration.md) · [Algorithms](docs/algorithms.md) · [Architecture](docs/architecture.md) · [GitHub Actions](docs/github-actions.md) · [Roadmap](ROADMAP.md)
+[Quick start](#quick-start) · [Importers](docs/importers.md) · [Observability](docs/observability.md) · [API compatibility](docs/api-compatibility.md) · [Reliability estimates](docs/reliability.md) · [Configuration](docs/configuration.md) · [Algorithms](docs/algorithms.md) · [Architecture](docs/architecture.md) · [GitHub Actions](docs/github-actions.md) · [Roadmap](ROADMAP.md)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
-![Status](https://img.shields.io/badge/Status-Alpha-orange)
+![Status](https://img.shields.io/badge/Status-Development-blue)
 
 </div>
 
@@ -40,7 +40,7 @@ It helps answer questions such as:
 
 > **Scope:** ImpactGraph is a model-based analysis tool. It does not observe production, discover every runtime dependency, execute chaos experiments, or predict real-world failure probabilities. Results are only as trustworthy as the architecture, policies, and assumptions supplied by the user.
 
-## What is included in v0.3.0 Alpha
+## Current development-branch functionality
 
 - Strict Pydantic architecture, scenario, and resilience-policy models.
 - Duplicate-key rejecting safe YAML loader with bounded input size and structure complexity.
@@ -53,10 +53,17 @@ It helps answer questions such as:
 - Resilience contracts with target-state, availability, and aggregate impact assertions.
 - Architecture Diff Engine that compares components, dependency groups, failure-domain hierarchy, common single-component faults, and domain outages, with a CI exit-code gate.
 - Dependency provenance (`declared`, `imported`, `observed`, `inferred`) with evidence requirements for non-declared relationships.
-- Conservative Docker Compose importer that marks `depends_on` as optional/fail-open imported metadata rather than asserting runtime coupling.
+- Conservative Docker Compose, Kubernetes manifest, and Terraform JSON importers with separate human-review reports; uncertain infrastructure references are not silently promoted to guaranteed dependencies.
+- An extensible importer plugin contract through the `impactgraph.importers.v1` Python entry-point group.
 - CLI reports in terminal, JSON, Markdown, HTML, and Mermaid formats.
 - Local FastAPI endpoints with bounded request/model sizes, concurrency guards, and optional bearer authentication for remote service use.
-- React/Cytoscape workbench with overview, architecture explorer, simulation lab, findings, architecture diff, and bounded Minimal Cut Sets analysis.
+- Read-only Prometheus text-snapshot ingestion with explicit component/metric mapping, freshness/conflict detection, and observed-state simulation baselines; no live scraping or polling.
+- Reproducible, seeded Monte Carlo availability estimates from explicit per-component exponential failure/repair profiles, with sample/work budgets, system confidence intervals, component distributions, and assumption warnings; no universal or empirically inferred probabilities.
+- React/Cytoscape workbench with overview, architecture explorer, failure-domain hierarchy editor, static simulation lab, deterministic Timeline Lab, findings, architecture diff, and bounded Minimal Cut Sets analysis.
+- Graph explorer supports shortest declared dependency-path highlighting, optional compound-node grouping by component kind, fit/zoom/center controls, and a clickable minimap while preserving pan/zoom during ordinary filter changes.
+- Timeline Lab supports multiple fault/recovery windows, local scenario save/load, JSON import/export, bounded browser-local run history, replay, and state-duration comparisons.
+- Architecture draft editor supports component create/edit/delete, dependency-group create/edit/delete with all/any/quorum policies, failure-domain hierarchies, cycle-safe parent edits, component membership, local persistence, JSON import/export, and direct draft analysis/simulation without mutating the server's startup model.
+- Draft analysis and simulation endpoints accept a client-supplied architecture under the same API limits; bounded eight-entry LRU caches reuse analyses and simulation indexes by canonical model content.
 - Packaged e-commerce example and JSON schemas.
 - Per-analysis immutable graph indexes, optimized path reconstruction, and large-graph benchmark tooling.
 - Minimal component cut-set enumeration with inclusion-minimal pruning, explicit scenario budgets, and structural failure-importance signals.
@@ -100,6 +107,62 @@ impactgraph example --output impactgraph-example
 impactgraph validate impactgraph-example/impactgraph.yaml
 ```
 
+### Analyze and simulate an edited architecture
+
+The workbench can analyze and simulate a client-supplied architecture without
+changing the architecture loaded when the API process started:
+
+\`\`\`bash
+curl -X POST http://127.0.0.1:8000/api/v1/analysis/model \\
+  -H 'Content-Type: application/json' --data-binary @architecture.json
+
+curl -X POST http://127.0.0.1:8000/api/v1/simulate/model \\
+  -H 'Content-Type: application/json' \\
+  --data-binary @draft-simulation-request.json
+\`\`\`
+
+The simulation request has two top-level fields: \`architecture\` and
+\`scenario\`. Both endpoints enforce the regular architecture, component,
+dependency-edge, request-size, and scenario-fault limits. Submitted drafts are
+not persisted by the API and never replace the server's configured model.
+The browser workspace stores drafts locally and sends them only to the API
+instance configured by the user.
+
+The analysis and simulation-engine caches are separate, bounded to eight
+architectures each, and keyed by canonical serialized model content. They avoid
+rebuilding indexes for identical models; they are not incremental graph-analysis
+caches.
+
+### Simulate failures and recovery over time
+
+Create a temporal scenario file:
+
+~~~yaml
+version: 1
+scenario:
+  id: payment-recovery
+duration_ms: 60000
+sample_interval_ms: 1000
+events:
+  - at_ms: 5000
+    action: inject
+    target: payment-primary
+    state: UNAVAILABLE
+  - at_ms: 25000
+    action: recover
+    target: payment-primary
+~~~
+
+Run it with:
+
+~~~bash
+impactgraph simulate-timeline --model architecture.yaml timeline.yaml --format json --output timeline.json
+~~~
+
+The API exposes the same engine at POST /api/v1/simulate/temporal. It evaluates the deterministic static engine at each sampling point and exact event boundary, reporting time spent in HEALTHY, DEGRADED, and UNAVAILABLE states. Targets may be components, failure domains, or a dependency edge written as group_id::provider_id. Recoveries must match an active injected fault.
+
+This is a bounded discrete-event state timeline, not a continuous performance simulator. It does not model latency, throughput, queueing, retries, circuit breakers, recovery policies, or probability distributions.
+
 ### Run a simulation
 
 ```bash
@@ -125,16 +188,24 @@ impactgraph analyze --model impactgraph-example/impactgraph.yaml --max-scenarios
 
 Analysis checks isolated component outages and every explicitly declared failure-domain outage. Providers with missing domain placement are reported as unknown rather than presumed independent.
 
-### Import Docker Compose
+### Import infrastructure
+
+Docker Compose remains supported through its original command:
 
 ```bash
-impactgraph import-compose compose.yaml \
-  --output impactgraph.imported.yaml \
-  --review-output compose-review.json
-impactgraph validate impactgraph.imported.yaml
+impactgraph import-compose compose.yaml --output architecture.yaml --review-output review.json
 ```
 
-The importer preserves service names, networks, profiles, volume references, healthcheck presence, replica metadata, and `depends_on` evidence. The review report calls out Compose semantics that are not safely converted into runtime dependencies or failure domains. Imported startup-order edges remain optional/fail-open until a developer reviews their real runtime meaning.
+Kubernetes manifests (Deployment, StatefulSet, DaemonSet, Job, CronJob, Pod, Service, and Ingress) and Terraform JSON snapshots use the extensible importer interface:
+
+```bash
+impactgraph import kubernetes manifests.yaml --output architecture.yaml --review-output review.json
+terraform show -json plan.tfplan > plan.json
+impactgraph import terraform plan.json --output architecture.yaml --review-output review.json
+impactgraph importers
+```
+
+Kubernetes Service selectors, Ingress backends, and literal service URLs in container environment values may be emitted as inferred relationships. Terraform resource dependencies are kept as provisioning-order review metadata, not runtime edges. No importer assumes that namespaces, regions, zones, or replica counts prove independent failure domains. Review every generated report before using the model for resilience decisions. See [importer formats and plugin contract](docs/importers.md).
 
 ### Find minimal component cut sets
 
@@ -208,6 +279,9 @@ Open <http://localhost:5173>. The API listens on loopback by default. Binding be
 | `impactgraph check --model MODEL --policies FILE --scenarios DIR [--sarif-output FILE]` | Run resilience contracts and optionally export SARIF 2.1.0. |
 | `impactgraph graph --model MODEL` | Export a Mermaid architecture graph. |
 | `impactgraph cut-sets --model MODEL [--max-order N] [--max-scenarios N]` | Find bounded minimal component-failure sets for critical capabilities. |
+| `impactgraph observe-prometheus --model MODEL SNAPSHOT` | Import a bounded Prometheus text snapshot into a JSON observation report. |
+| `impactgraph simulate-observed --model MODEL SCENARIO --observations REPORT` | Replay mapped observation states as a simulation baseline. |
+| `impactgraph monte-carlo --model MODEL REQUEST.json [--format json|markdown]` | Estimate availability under explicit, seeded failure/repair assumptions. |
 | `impactgraph serve --model MODEL` | Start the local API; remote bind requires a bearer token. |
 
 Use `--format json`, `--format markdown`, or `--format html` on compatible commands. Add `--output FILE` to write a report.
@@ -235,6 +309,7 @@ The local API exposes:
 - `GET /api/v1/components/{id}`
 - `POST /api/v1/simulate`
 - `POST /api/v1/diff`
+- `POST /api/v1/cut-sets`
 
 See [API reference](docs/api.md).
 
@@ -266,11 +341,11 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting guidance and [THREAT_
 
 ## Limitations
 
-- No live production discovery or telemetry ingestion.
+- No live production discovery, scraping, or polling. Prometheus telemetry is accepted only as a user-supplied bounded text snapshot.
 - No real chaos experiments or infrastructure mutation.
-- No temporal recovery, retries, circuit-breaker timing, latency, throughput, capacity, or queue dynamics.
-- No Monte Carlo probability claims.
-- Docker Compose import is intentionally conservative; Kubernetes/Terraform importers are not included yet.
+- Temporal simulation is currently discrete, deterministic fault/recovery scheduling; it does not model retries, circuit-breaker timing, latency, throughput, capacity, or queue dynamics.
+- Monte Carlo results are conditional estimates under the explicit exponential failure/repair profiles and sampling interval supplied by the user. They are not empirical forecasts, SLOs, or universal probability claims; common-cause/failure-domain correlation is not modeled.
+- Infrastructure import is static and review-oriented: no cluster/cloud API discovery, raw Terraform HCL parsing, apply operations, runtime dependency proof, or automatic failure-domain inference.
 - Minimal cut sets are bounded to component-level outages, critical capabilities, a configured maximum order, a hard simulation budget, and a hard candidate-combination budget; failure-domain combinations are analyzed separately.
 - Architecture diff compares common single-component faults and common critical capabilities; it is not a full equivalence or multi-fault proof.
 - No user accounts, role-based access, or multi-user collaboration. The built-in bearer token is a service credential for remote API clients, not an internet-facing identity system.

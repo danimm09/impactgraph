@@ -17,6 +17,7 @@ ImpactGraph is a local-first, model-based architecture analysis tool. It parses 
 2. HTTP requests to the API are untrusted input, including loopback requests.
 3. User-controlled component IDs, names, descriptions, evidence, and scenario text may flow into reports and UI labels.
 4. Imported topology is not automatically authoritative evidence of runtime dependency.
+5. Prometheus exposition snapshots are untrusted user input; metrics and labels may be malformed, stale, conflicting, or refer to components outside the submitted model.
 5. Browser JavaScript is public: any value compiled into the Vite bundle must be treated as disclosed to every browser user.
 
 ## Threats and mitigations
@@ -25,13 +26,13 @@ ImpactGraph is a local-first, model-based architecture analysis tool. It parses 
 |---|---|---|
 | YAML object construction | `yaml.SafeLoader` subclass; no arbitrary Python object constructors | Parser implementation vulnerabilities remain possible |
 | Duplicate-key ambiguity | Duplicate mapping keys rejected | Aliases and complex valid documents still require bounded parsing |
-| Resource exhaustion | File/body/model limits, body-read timeout, expensive-request concurrency limit, cut-set scenario budget | Valid high-complexity graphs may still be computationally expensive |
+| Resource exhaustion | File/body/model limits, bounded Prometheus sample/line/label counts, body-read timeout, expensive-request concurrency limit, cut-set scenario budget | Valid high-complexity graphs may still be computationally expensive |
 | Cyclic propagation ambiguity | Cyclic graphs detected and refused by simulation and cut-set search | Cycles are not simulated in this release |
 | HTML/diagram injection | Report renderers escape user-controlled strings | Each new renderer must preserve escaping; Mermaid has its own syntax surface |
 | Unauthorized remote API access | Loopback by default; `--allow-remote` requires a server-side bearer token for data routes | Token is a shared service credential; it is not user identity, and TLS/network controls remain external |
 | Browser token disclosure | Frontend deliberately does not read or compile `VITE_API_TOKEN` | A reverse proxy/session is still required for authenticated remote browser access |
 | Sensitive topology disclosure | Local-first operation and no cloud telemetry; remote API auth and docs disabled | Users can still commit or expose sensitive model files themselves |
-| Misleading analysis | Explicit assumptions, no invented probabilities, unknown placement reported, cut-set budgets mark partial results incomplete | Incorrect or incomplete source models can still produce misleading conclusions |
+| Misleading analysis | Explicit assumptions, no invented probabilities, unknown placement reported, stale/conflicting observation samples are not applied, cut-set budgets mark partial results incomplete | Incorrect or incomplete source models and incorrect metric mappings can still produce misleading conclusions |
 
 ## Security guidance for deployments
 

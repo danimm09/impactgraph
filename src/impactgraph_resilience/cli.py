@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import os
 import sys
+import time
 from importlib.resources import files as resource_files
 from pathlib import Path
 
@@ -20,8 +22,22 @@ from .contracts import evaluate_contracts
 from .cut_sets import find_minimal_cut_sets
 from .diff import diff_architectures
 from .graph import find_cycles
-from .importers import inspect_docker_compose
-from .loader import ModelLoadError, load_architecture, load_policies, load_scenario
+from .importers import available_importers, inspect_docker_compose, inspect_importer
+from .loader import (
+    ModelLoadError,
+    load_architecture,
+    load_policies,
+    load_scenario,
+    load_temporal_scenario,
+)
+from .models import State
+from .observability import (
+    MAX_OBSERVATION_TIMESTAMP_MS,
+    MAX_PROMETHEUS_BYTES,
+    PrometheusObservationMapping,
+    observe_prometheus_snapshot,
+)
+from .reliability import MonteCarloRequest, run_monte_carlo
 from .reporters import (
     analysis_markdown,
     diff_markdown,
@@ -32,6 +48,16 @@ from .reporters import (
 )
 from .sarif import contracts_to_sarif
 from .simulation import SimulationEngine, SimulationError
+from .temporal import TemporalSimulationEngine
+
+def _reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON object key: {key!r}")
+        result[key] = value
+    return result
+
 
 app = typer.Typer(
     name="impactgraph",
@@ -187,6 +213,54 @@ def import_compose_command(
     ))
 
 
+@app.command("import")
+def import_command(
+    importer: str = typer.Argument(..., help="Importer name: docker-compose, kubernetes, terraform, or a trusted plugin."),
+    source: Path = typer.Argument(..., exists=True, readable=True, help="Local source file."),
+    output: Path = typer.Option(Path("impactgraph.imported.yaml"), "--output", "-o", help="Destination architecture YAML."),
+    force: bool = typer.Option(False, "--force", help="Overwrite an existing destination file."),
+    review_output: Path | None = typer.Option(None, "--review-output", help="Optional JSON report describing imported and intentionally unmodeled constructs."),
+) -> None:
+    """Import a local infrastructure description using a built-in or installed plugin."""
+    if output.exists() and not force:
+        console.print(f"[red]Refusing to overwrite {output}. Use --force.[/red]")
+        raise typer.Exit(code=2)
+    try:
+        architecture, review = inspect_importer(importer, source)
+    except (ModelLoadError, ValueError) as exc:
+        console.print(f"[red]Import failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    output.parent.mkdir(parents=True, exist_ok=True)
+    serialized = yaml.safe_dump(
+        architecture.model_dump(mode="json", exclude_none=True),
+        sort_keys=False,
+        allow_unicode=True,
+    )
+    output.write_text(serialized, encoding="utf-8")
+    if review_output:
+        review_output.parent.mkdir(parents=True, exist_ok=True)
+        review_output.write_text(to_json(review), encoding="utf-8")
+        console.print(f"Wrote importer review report to [bold]{review_output}[/bold]")
+    console.print(Panel(
+        f"Imported [bold]{len(architecture.components)}[/bold] components and "
+        f"[bold]{len(architecture.dependency_groups)}[/bold] dependency groups "
+        f"using [cyan]{importer}[/cyan] to [cyan]{output}[/cyan].\n\n"
+        + "\n".join(f"• {warning}" for warning in review.get("warnings", [])),
+        title="Infrastructure import",
+    ))
+
+
+@app.command("importers")
+def list_importers_command() -> None:
+    """List built-in and installed architecture importer plugins."""
+    table = Table(title="Available architecture importers")
+    table.add_column("Name")
+    table.add_column("Type")
+    for name in available_importers():
+        table.add_row(name, "Built-in" if name in {"docker-compose", "kubernetes", "terraform"} else "Installed plugin")
+    console.print(table)
+
+
 @app.command()
 def validate(model: Path = typer.Argument(..., exists=True, readable=True, help="Architecture YAML file.")) -> None:
     """Validate an architecture model and report structural warnings."""
@@ -233,9 +307,10 @@ def analyze(
         for key, label in [
             ("components", "Components"), ("dependency_groups", "Dependency groups"),
             ("critical_capabilities", "Critical capabilities"), ("single_points_of_failure", "Single points of failure"),
-            ("cycles", "Dependency cycles"), ("findings", "Findings"),
+            ("findings", "Findings"),
         ]:
             table.add_row(label, str(summary[key]))
+        table.add_row("Dependency cycles", str(len(result["cycles"])))
         console.print(table)
         if not result["analysis_complete"]:
             limit = result["analysis_limit"]
@@ -414,6 +489,7 @@ def graph(
     """Export the architecture as a Mermaid flowchart."""
     architecture = load_architecture(model)
     rendered = to_mermaid(architecture.model_dump(mode="json"))
+    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(rendered, encoding="utf-8")
     console.print(f"Wrote Mermaid graph to [bold]{output}[/bold]")
 
@@ -536,6 +612,184 @@ def diff_command(
         or result["summary"]["failure_domain_regressions"]
     ):
         raise typer.Exit(code=1)
+
+
+
+@app.command("simulate-observed")
+def simulate_observed_command(
+    model: Path = typer.Option(..., "--model", "-m", exists=True, readable=True, help="Architecture YAML file."),
+    scenario: Path = typer.Argument(..., exists=True, readable=True, help="Scenario YAML file."),
+    observations: Path = typer.Option(..., "--observations", exists=True, readable=True, help="JSON report written by observe-prometheus."),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Optional simulation report destination."),
+    format: str = typer.Option("json", "--format", help="json or markdown."),
+) -> None:
+    """Replay a saved Prometheus observation report as the simulation baseline."""
+    try:
+        if observations.stat().st_size > 4 * 1024 * 1024:
+            raise ValueError("Observation report exceeds the 4 MiB safety limit")
+        payload = json.loads(
+            observations.read_text(encoding="utf-8"),
+            object_pairs_hook=_reject_duplicate_json_keys,
+        )
+        if not isinstance(payload, dict) or not isinstance(payload.get("components"), dict):
+            raise ValueError("Observation report must contain a components object")
+        observed_states: dict[str, State] = {}
+        for component_id, observation in payload["components"].items():
+            if not isinstance(component_id, str) or not component_id:
+                raise ValueError("Observation report contains an invalid component ID")
+            if not isinstance(observation, dict) or "state" not in observation:
+                raise ValueError(f"Observation for component {component_id!r} must contain a state")
+            observed_states[component_id] = State(observation["state"])
+        if not observed_states:
+            raise ValueError("Observation report contains no usable component states")
+        architecture = load_architecture(model)
+        scenario_model = load_scenario(scenario)
+        result = SimulationEngine(architecture).run(
+            scenario_model,
+            initial_states=observed_states,
+        ).to_dict()
+    except (ModelLoadError, SimulationError, ValueError, OSError, UnicodeDecodeError) as exc:
+        console.print(f"[red]Observed-state simulation failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    if format == "json":
+        rendered = to_json(result)
+    elif format == "markdown":
+        rendered = simulation_markdown(result)
+    else:
+        console.print("[red]Unsupported format. Choose json or markdown.[/red]")
+        raise typer.Exit(code=2)
+    _write_or_print(rendered, output)
+
+
+@app.command("monte-carlo")
+def monte_carlo_command(
+    model: Path = typer.Option(..., "--model", "-m", exists=True, readable=True, help="Architecture YAML file."),
+    request_file: Path = typer.Argument(..., exists=True, readable=True, help="JSON file containing Monte Carlo parameters and component reliability profiles."),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Optional JSON or Markdown report destination."),
+    format: str = typer.Option("json", "--format", help="json or markdown."),
+) -> None:
+    """Estimate availability under explicit, seeded exponential failure/repair assumptions."""
+    try:
+        if request_file.stat().st_size > 256 * 1024:
+            raise ValueError("Monte Carlo request JSON exceeds the 256 KiB safety limit")
+        payload = json.loads(
+            request_file.read_text(encoding="utf-8"),
+            object_pairs_hook=_reject_duplicate_json_keys,
+        )
+        request = MonteCarloRequest.model_validate(payload)
+        architecture = load_architecture(model)
+        report = run_monte_carlo(architecture, request).model_dump(mode="json")
+    except (ModelLoadError, SimulationError, ValueError, OSError) as exc:
+        console.print(f"[red]Monte Carlo simulation failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    if format == "json":
+        rendered = to_json(report)
+    elif format == "markdown":
+        summary = report["summary"]
+        lines = [
+            "# ImpactGraph Monte Carlo availability estimate",
+            "",
+            f"- Seed: **{report['seed']}**",
+            f"- Horizon: **{summary['horizon_hours']} hours**",
+            f"- Trials: **{summary['trials']}**",
+            f"- Sample interval: **{summary['sample_interval_minutes']} minutes**",
+            f"- System availability: **{report['system_availability']:.6f}**",
+            f"- Approximate 95% confidence interval: **{report['system_availability_ci95']['lower']:.6f}–{report['system_availability_ci95']['upper']:.6f}**",
+            "",
+            "## Component estimates",
+            "",
+            "| Component | Mean available | P05 | P50 | P95 | Degraded fraction | Unavailable fraction |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+        for component_id, values in sorted(report["components"].items()):
+            lines.append(
+                f"| {component_id} | {values['mean']:.6f} | {values['p05']:.6f} | "
+                f"{values['p50']:.6f} | {values['p95']:.6f} | "
+                f"{values['degraded_fraction']:.6f} | {values['unavailable_fraction']:.6f} |"
+            )
+        lines.extend(["", "## Assumptions and limitations", ""])
+        lines.extend(f"- {warning}" for warning in report["warnings"])
+        rendered = "\n".join(lines) + "\n"
+    else:
+        console.print("[red]Unsupported format. Choose json or markdown.[/red]")
+        raise typer.Exit(code=2)
+    _write_or_print(rendered, output)
+
+
+@app.command("observe-prometheus")
+def observe_prometheus_command(
+    model: Path = typer.Option(..., "--model", "-m", exists=True, readable=True, help="Architecture YAML file."),
+    snapshot: Path = typer.Argument(..., exists=True, readable=True, help="Prometheus text exposition snapshot."),
+    mapping: Path | None = typer.Option(None, "--mapping", exists=True, readable=True, help="Optional JSON observation mapping."),
+    observed_at_ms: int | None = typer.Option(None, "--observed-at-ms", min=0, max=MAX_OBSERVATION_TIMESTAMP_MS, help="Snapshot capture time as Unix milliseconds; defaults to now."),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Optional JSON report destination."),
+) -> None:
+    """Import a local Prometheus text snapshot using explicit status mappings."""
+    try:
+        architecture = load_architecture(model)
+        if snapshot.stat().st_size > MAX_PROMETHEUS_BYTES:
+            raise ValueError(f"Prometheus snapshot exceeds the {MAX_PROMETHEUS_BYTES}-byte limit")
+        exposition = snapshot.read_text(encoding="utf-8")
+        if mapping and mapping.stat().st_size > 64 * 1024:
+            raise ValueError("Prometheus mapping JSON exceeds the 64 KiB limit")
+        selected_mapping = (
+            PrometheusObservationMapping.model_validate(
+                json.loads(mapping.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicate_json_keys)
+            )
+            if mapping else None
+        )
+        capture_time = observed_at_ms if observed_at_ms is not None else time.time_ns() // 1_000_000
+        report = observe_prometheus_snapshot(
+            architecture,
+            exposition,
+            observed_at_ms=capture_time,
+            mapping=selected_mapping,
+        )
+    except (ModelLoadError, ValueError, OSError) as exc:
+        console.print(f"[red]Prometheus snapshot import failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    _write_or_print(to_json(report.model_dump(mode="json")), output)
+
+
+@app.command("simulate-timeline")
+def simulate_timeline(
+    model: Path = typer.Option(..., "--model", "-m", exists=True, readable=True, help="Architecture YAML file."),
+    scenario: Path = typer.Argument(..., exists=True, readable=True, help="Temporal scenario YAML file."),
+    format: str = typer.Option("json", "--format", help="json or markdown."),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Optional output file."),
+) -> None:
+    """Run deterministic fault and recovery events across a bounded timeline."""
+    try:
+        timeline = load_temporal_scenario(scenario)
+        result = TemporalSimulationEngine(load_architecture(model)).run(timeline).to_dict()
+    except (ModelLoadError, SimulationError, ValueError) as exc:
+        console.print(f"[red]Temporal simulation failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    if format == "json":
+        rendered = to_json(result)
+    elif format == "markdown":
+        lines = [
+            f"# Temporal simulation: {result['scenario']['name']}",
+            "",
+            f"- Duration: {result['summary']['duration_ms']} ms",
+            f"- Samples: {result['summary']['sample_count']}",
+            "",
+            "## Time in each state",
+            "",
+            "| Component | Healthy (ms) | Degraded (ms) | Unavailable (ms) |",
+            "|---|---:|---:|---:|",
+        ]
+        for component_id, durations in result["duration_by_component_ms"].items():
+            lines.append(
+                f"| {component_id} | {durations['HEALTHY']} | "
+                f"{durations['DEGRADED']} | {durations['UNAVAILABLE']} |"
+            )
+        rendered = "\n".join(lines) + "\n"
+    else:
+        console.print("[red]Unsupported format. Choose json or markdown.[/red]")
+        raise typer.Exit(code=2)
+    _write_or_print(rendered, output)
 
 
 def _write_or_print(content: str, output: Path | None) -> None:

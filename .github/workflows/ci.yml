@@ -2,22 +2,26 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: impactgraph-ci-${{ github.workflow }}-${{ github.ref }}
+  group: impactgraph-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   python:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v7
@@ -28,6 +32,7 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --extra web --extra dev
       - name: Verify package version metadata
+        shell: bash
         run: |
           uv run python - <<'PY'
           import tomllib
@@ -42,7 +47,7 @@ jobs:
           print(f"Version metadata is consistent: {declared}")
           PY
       - name: Run tests with coverage report
-        run: uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=75
+        run: uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=85
       - name: Lint
         run: uv run ruff check src tests
       - name: Verify generated JSON schemas
@@ -50,8 +55,27 @@ jobs:
       - name: Audit Python dependencies
         run: uv run pip-audit
       - name: Build Python distributions
-        if: matrix.python-version == '3.12'
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: uv build
+      - name: Verify wheel and source distribution contents
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: uv run python scripts/verify_distributions.py dist/
+      - name: Smoke-test installed wheel outside the source tree
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: |
+          python -m venv .dist-venv
+          uv pip install --python .dist-venv/bin/python dist/*.whl
+          .dist-venv/bin/impactgraph --version
+          .dist-venv/bin/impactgraph example --output "${RUNNER_TEMP}/impactgraph-wheel-example"
+          .dist-venv/bin/impactgraph validate "${RUNNER_TEMP}/impactgraph-wheel-example/impactgraph.yaml"
+      - name: Smoke-test installed source distribution outside the source tree
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: |
+          python -m venv .dist-sdist-venv
+          uv pip install --python .dist-sdist-venv/bin/python dist/*.tar.gz
+          .dist-sdist-venv/bin/impactgraph --version
+          .dist-sdist-venv/bin/impactgraph example --output "${RUNNER_TEMP}/impactgraph-sdist-example"
+          .dist-sdist-venv/bin/impactgraph validate "${RUNNER_TEMP}/impactgraph-sdist-example/impactgraph.yaml"
 
   frontend:
     runs-on: ubuntu-latest

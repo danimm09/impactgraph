@@ -91,3 +91,41 @@ def test_unknown_fault_target_fails_clearly(ecommerce_architecture):
         assert "unknown target" in str(exc)
     else:
         raise AssertionError("Expected unknown fault target to fail")
+
+
+
+def test_dependency_edge_fault_is_reported_as_a_root_cause():
+    architecture = Architecture.model_validate({
+        "version": 1,
+        "components": [{"id": "consumer"}, {"id": "primary"}, {"id": "backup"}],
+        "dependency_groups": [{
+            "id": "payments", "consumer": "consumer",
+            "providers": ["primary", "backup"], "mode": "any",
+        }],
+    })
+    healthy = Scenario.model_validate({"scenario": {"id": "healthy"}})
+    result = SimulationEngine(architecture).run(
+        healthy, dependency_edge_faults={("payments", "primary"), ("payments", "backup")}
+    )
+    assert result.states["consumer"] == "UNAVAILABLE"
+    assert "dependency_edge:payments::primary" in result.injected_faults
+    event = next(item for item in result.trace if item.component == "consumer")
+    assert "fault:dependency_edge:payments::primary" in event.root_fault_ids
+
+
+def test_unknown_dependency_edge_fault_is_rejected():
+    architecture = Architecture.model_validate({
+        "version": 1,
+        "components": [{"id": "consumer"}, {"id": "provider"}],
+        "dependency_groups": [{"id": "g", "consumer": "consumer", "providers": ["provider"]}],
+    })
+    healthy = Scenario.model_validate({"scenario": {"id": "healthy"}})
+    try:
+        SimulationEngine(architecture).run(healthy, dependency_edge_faults={("g", "missing")})
+    except ValueError as exc:
+        assert "unknown dependency edge" in str(exc)
+    else:
+        raise AssertionError("Expected an unknown edge fault to fail")
+
+
+

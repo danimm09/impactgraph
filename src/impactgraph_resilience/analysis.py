@@ -339,7 +339,7 @@ def analyze_architecture(
                     description=description,
                     affected_components=tuple(sorted({
                         component.id for component in architecture.components
-                        if domain in component.all_failure_domains
+                        if domain in index.effective_failure_domains(component.id)
                     } | set(lost) | set(degraded))),
                     recommendation="Review placement, quorum requirements, failover behavior, and shared infrastructure within this domain.",
                 ))

@@ -1,0 +1,57 @@
+{
+  "$defs": {
+    "State": {
+      "enum": [
+        "HEALTHY",
+        "DEGRADED",
+        "UNAVAILABLE"
+      ],
+      "title": "State",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Explicit metric-to-component state mapping for a local Prometheus text snapshot.",
+  "properties": {
+    "component_label": {
+      "default": "impactgraph_component_id",
+      "maxLength": 128,
+      "title": "Component Label",
+      "type": "string"
+    },
+    "state_metric_name": {
+      "default": "impactgraph_component_state",
+      "maxLength": 256,
+      "title": "State Metric Name",
+      "type": "string"
+    },
+    "availability_metric_name": {
+      "default": "up",
+      "maxLength": 256,
+      "title": "Availability Metric Name",
+      "type": "string"
+    },
+    "stale_after_ms": {
+      "default": 300000,
+      "maximum": 86400000,
+      "minimum": 0,
+      "title": "Stale After Ms",
+      "type": "integer"
+    },
+    "state_values": {
+      "additionalProperties": {
+        "$ref": "#/$defs/State"
+      },
+      "default": {
+        "0": "HEALTHY",
+        "1": "DEGRADED",
+        "2": "UNAVAILABLE"
+      },
+      "maxProperties": 100,
+      "title": "State Values",
+      "type": "object"
+    }
+  },
+  "title": "PrometheusObservationMapping",
+  "type": "object"
+}

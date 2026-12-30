@@ -2,10 +2,12 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Boxes, CheckCircle2,
-  ChevronRight, CircleDot, FileWarning, GitBranch, GitCompare, Layers3, Network,
-  Play, RefreshCw, ShieldCheck, Siren, TerminalSquare, XCircle,
+  ChevronRight, CircleDot, Clock3, FileWarning, GitBranch, GitCompare, Layers3, Network,
+  Play, RefreshCw, Shield, ShieldCheck, Siren, TerminalSquare, XCircle,
 } from 'lucide-react'
 import { StatePill } from './components/StatePill'
+import { TimelineLab } from './components/TimelineLab'
+import { FailureDomainEditor } from './components/FailureDomainEditor'
 import { api } from './lib/api'
 import type { Analysis, Architecture, ArchitectureDiff, Component, DependencyGroup, Finding, SimulationResult } from './types'
 
@@ -28,7 +30,9 @@ function componentFailureDomainLabels(architecture: Architecture, component: Com
 const navItems = [
   { id: 'overview', label: 'Overview', icon: Boxes },
   { id: 'architecture', label: 'Architecture', icon: Network },
+  { id: 'domains', label: 'Failure domains', icon: Shield },
   { id: 'simulation', label: 'Simulation lab', icon: Activity },
+  { id: 'timeline', label: 'Timeline lab', icon: Clock3 },
   { id: 'cutsets', label: 'Minimal cut sets', icon: Layers3 },
   { id: 'findings', label: 'Resilience findings', icon: ShieldCheck },
   { id: 'diff', label: 'Architecture diff', icon: GitCompare },
@@ -43,6 +47,7 @@ function App() {
   const [architecture, setArchitecture] = useState<Architecture | null>(null)
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   const [apiOnline, setApiOnline] = useState(false)
+  const [apiVersion, setApiVersion] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Component | null>(null)
@@ -59,6 +64,8 @@ function App() {
   const [graphSearch, setGraphSearch] = useState('')
   const [graphKindFilter, setGraphKindFilter] = useState('all')
   const [graphStateFilter, setGraphStateFilter] = useState('all')
+  const [graphPathTarget, setGraphPathTarget] = useState('')
+  const [graphClusterByKind, setGraphClusterByKind] = useState(false)
   const [additionalFaultsJson, setAdditionalFaultsJson] = useState('[]')
   const [cutSetReport, setCutSetReport] = useState<Awaited<ReturnType<typeof api.cutSets>> | null>(null)
   const [cutSetsRunning, setCutSetsRunning] = useState(false)
@@ -83,6 +90,7 @@ function App() {
       ])
       if (sequence !== refreshSequence.current) return
       setApiOnline(health.status === 'ok')
+      setApiVersion(health.version)
       setArchitecture(model)
       setAnalysis(report)
       setBaselineJson((current) => current || JSON.stringify(model, null, 2))
@@ -90,6 +98,7 @@ function App() {
     } catch (err) {
       if (controller.signal.aborted || sequence !== refreshSequence.current) return
       setApiOnline(false)
+      setApiVersion('')
       setError(err instanceof Error ? err.message : 'Could not connect to the local API.')
     } finally {
       if (sequence === refreshSequence.current) setLoading(false)
@@ -195,7 +204,7 @@ function App() {
       </nav>
       <div className="sidebar-bottom">
         <div className="engine-status"><span className="status-dot" /><div><strong>Local engine online</strong><small>API · 127.0.0.1:8000</small></div></div>
-        <div className="version-label">IMPACTGRAPH v0.3.0a1 · ALPHA</div>
+        <div className="version-label">IMPACTGRAPH {apiVersion ? `v${apiVersion}` : 'VERSION UNKNOWN'} · PRE-RELEASE</div>
       </div>
     </aside>
 
@@ -227,8 +236,8 @@ function App() {
       {page === 'architecture' && <section className="page-content full-height-page">
         <div className="page-heading"><div><div className="eyebrow">MODEL EXPLORER</div><h1>Architecture explorer</h1><p>Inspect components and follow declared dependency edges.</p></div><div className="heading-meta"><span className="small-chip"><CircleDot size={13} /> {architecture.components.length} nodes</span><span className="small-chip"><GitBranch size={13} /> {architecture.dependency_groups.length} groups</span></div></div>
         <div className="explorer-layout"><div className="panel explorer-graph"><div className="panel-heading"><div><h2>System topology</h2><p>Arrows point from consumer to provider</p></div><span className="live-indicator">MODEL VIEW</span></div>
-            <div className="graph-filters"><input aria-label="Search components" placeholder="Search components…" value={graphSearch} onChange={(event) => setGraphSearch(event.target.value)} /><select aria-label="Filter component kind" value={graphKindFilter} onChange={(event) => setGraphKindFilter(event.target.value)}><option value="all">All component types</option>{[...new Set(architecture.components.map((item) => item.kind))].sort().map((kind) => <option key={kind} value={kind}>{kind}</option>)}</select><select aria-label="Filter component state" value={graphStateFilter} onChange={(event) => setGraphStateFilter(event.target.value)}><option value="all">All states</option><option value="HEALTHY">Healthy</option><option value="DEGRADED">Degraded</option><option value="UNAVAILABLE">Unavailable</option></select></div>
-            <Suspense fallback={<div className="graph-loading" role="status" aria-live="polite">Loading interactive graph…</div>}><GraphView architecture={architecture} selected={selected?.id} selectedGroup={selectedGroup?.id} onSelect={(component) => { setSelected(component); setSelectedGroup(null) }} onSelectGroup={(group) => { setSelectedGroup(group); setSelected(null) }} search={graphSearch} kindFilter={graphKindFilter} stateFilter={graphStateFilter} /></Suspense><div className="legend"><span><i className="legend-dot healthy" /> Healthy</span><span><i className="legend-dot degraded" /> Degraded</span><span><i className="legend-dot unavailable" /> Unavailable</span></div></div>
+            <div className="graph-filters"><input aria-label="Search components" placeholder="Search components…" value={graphSearch} onChange={(event) => setGraphSearch(event.target.value)} /><select aria-label="Filter component kind" value={graphKindFilter} onChange={(event) => setGraphKindFilter(event.target.value)}><option value="all">All component types</option>{[...new Set(architecture.components.map((item) => item.kind))].sort().map((kind) => <option key={kind} value={kind}>{kind}</option>)}</select><select aria-label="Filter component state" value={graphStateFilter} onChange={(event) => setGraphStateFilter(event.target.value)}><option value="all">All states</option><option value="HEALTHY">Healthy</option><option value="DEGRADED">Degraded</option><option value="UNAVAILABLE">Unavailable</option></select><select aria-label="Declared path destination" value={graphPathTarget} onChange={(event) => setGraphPathTarget(event.target.value)}><option value="">No path highlight</option>{architecture.components.filter((component) => component.id !== selected?.id).map((component) => <option value={component.id} key={component.id}>Path to: {component.name || component.id}</option>)}</select><label className="graph-cluster-toggle"><input type="checkbox" checked={graphClusterByKind} onChange={(event) => setGraphClusterByKind(event.target.checked)} /> Group by kind</label></div>
+            <Suspense fallback={<div className="graph-loading" role="status" aria-live="polite">Loading interactive graph…</div>}><GraphView architecture={architecture} selected={selected?.id} selectedGroup={selectedGroup?.id} onSelect={(component) => { setSelected(component); setSelectedGroup(null) }} onSelectGroup={(group) => { setSelectedGroup(group); setSelected(null) }} search={graphSearch} kindFilter={graphKindFilter} stateFilter={graphStateFilter} pathTarget={graphPathTarget} clusterByKind={graphClusterByKind} /></Suspense><div className="legend"><span><i className="legend-dot healthy" /> Healthy</span><span><i className="legend-dot degraded" /> Degraded</span><span><i className="legend-dot unavailable" /> Unavailable</span></div></div>
           <div className="panel inspector-panel"><div className="panel-heading"><div><h2>Component inspector</h2><p>{selected ? selected.id : 'Select a node in the graph'}</p></div></div>
             {selected ? <><div className="inspector-title"><div className="component-icon"><Layers3 size={19} /></div><div><h3>{selected.name || selected.id}</h3><span>{selected.kind} · {selected.criticality} criticality</span></div></div><div className="detail-table"><Detail label="Component ID" value={selected.id} /><Detail label="Kind" value={selected.kind} /><Detail label="Criticality" value={selected.criticality} /><Detail label="Failure domains (including ancestors)" value={componentFailureDomainLabels(architecture, selected)} /><Detail label="Baseline state" value={selected.initial_state} /></div>{selected.description && <div className="component-description">{selected.description}</div>}<div className="inspector-section"><h4>Depends on</h4>{architecture.dependency_groups.filter((group) => group.consumer === selected.id).length === 0 ? <span className="muted">No provider groups declared.</span> : architecture.dependency_groups.filter((group) => group.consumer === selected.id).map((group) => <div className="dependency-card" key={group.id}><div><strong>{group.id}</strong><small>{group.mode === 'quorum' ? `QUORUM · ${group.min_available} of ${group.providers.length}` : group.mode.toUpperCase()} · {group.on_below_threshold} · {group.provenance || 'declared'}</small>{group.evidence && <small title={group.evidence}>Evidence: {group.evidence}</small>}</div><div className="provider-tags">{group.providers.map((provider) => <span key={provider}>{provider}</span>)}</div></div>)}</div><div className="inspector-section"><h4>Used by</h4>{architecture.dependency_groups.filter((group) => group.providers.includes(selected.id)).length === 0 ? <span className="muted">No modeled consumers.</span> : <div className="provider-tags">{[...new Set(architecture.dependency_groups.filter((group) => group.providers.includes(selected.id)).map((group) => group.consumer))].sort().map((consumer) => <span key={consumer}>{consumer}</span>)}</div>}</div><button className="secondary-button wide" onClick={() => { setTarget(selected.id); setTargetType('component'); setPage('simulation') }}>Simulate failure <Play size={14} /></button></> : selectedGroup ? <><div className="inspector-title"><div className="component-icon"><GitBranch size={19} /></div><div><h3>{selectedGroup.id}</h3><span>Dependency group semantics</span></div></div><div className="detail-table"><Detail label="Consumer" value={selectedGroup.consumer} /><Detail label="Mode" value={selectedGroup.mode.toUpperCase()} /><Detail label="Failure policy" value={selectedGroup.on_below_threshold || 'fail_closed'} /><Detail label="Provenance" value={selectedGroup.provenance || 'declared'} />{selectedGroup.mode === 'quorum' && <Detail label="Minimum available" value={`${selectedGroup.min_available} of ${selectedGroup.providers.length}`} />}</div>{selectedGroup.description && <div className="component-description">{selectedGroup.description}</div>}<div className="inspector-section"><h4>Providers</h4><div className="provider-tags">{selectedGroup.providers.map((provider) => <span key={provider}>{provider}</span>)}</div></div>{selectedGroup.evidence && <div className="component-description"><strong>Evidence:</strong> {selectedGroup.evidence}</div>}<div className="notice-strip"><ShieldCheck size={16} /><div><strong>How this group is evaluated</strong><span>{selectedGroup.mode === 'all' ? 'Every provider must remain available.' : selectedGroup.mode === 'any' ? 'At least one provider must remain available.' : selectedGroup.mode === 'quorum' ? `At least ${selectedGroup.min_available} providers must remain available.` : 'Provider health is advisory and does not block the consumer.'} Below-threshold behavior: {selectedGroup.on_below_threshold || 'fail_closed'}.</span></div></div></> : <EmptyState title="Nothing selected" text="Choose a component or dependency-group node in the graph to inspect its semantics." />}
           </div></div>
@@ -251,6 +260,16 @@ function App() {
             {!result ? <div className="empty-result"><div className="empty-icon"><Activity size={23} /></div><h3>Ready to simulate</h3><p>Configure a component or failure-domain fault, then run the scenario to see the blast radius and propagation trace.</p></div> : <><div className="result-metrics"><div><span>Impacted</span><strong>{result.summary.affected_count}</strong></div><div><span>Degraded</span><strong className="warning-text">{result.summary.degraded_count}</strong></div><div><span>Unavailable</span><strong className="danger-text">{result.summary.unavailable_count}</strong></div></div><div className="result-graph"><Suspense fallback={<div className="graph-loading" role="status" aria-live="polite">Loading interactive graph…</div>}><GraphView architecture={architecture} states={result.states} /></Suspense></div><div className="result-section"><h3>Component states</h3><div className="state-table">{Object.entries(result.states).sort(([a], [b]) => a.localeCompare(b)).map(([id, state]) => <div className="state-row" key={id}><span>{id}</span><StatePill state={state} /></div>)}</div></div><div className="result-section"><h3>Propagation trace</h3>{result.trace.length === 0 ? <p className="muted">No state transitions were required.</p> : <div className="trace-list">{result.trace.map((event, index) => <div className="trace-item" key={`${event.component}-${index}`}><div className="trace-index">{index + 1}</div><div className="trace-content"><strong>{event.component}</strong><div><StatePill state={event.previous_state} /><ArrowDownRight size={13} /><StatePill state={event.new_state} /></div><p>{event.explanation}</p>{event.dependency_group && <small>Dependency group: {event.dependency_group}</small>}{event.root_fault_ids.length > 0 && <small>Root cause: {event.root_fault_ids.join(', ')}</small>}{event.cause_event_ids.length > 0 && <small>Caused by: {event.cause_event_ids.join(', ')}</small>}</div></div>)}</div>}</div><div className="result-footnote">Scenario assumptions are supplied by the model. No real infrastructure was contacted.</div></>}
           </div>
         </div>
+      </section>}
+
+      {page === 'domains' && <section className="page-content">
+        <div className="page-heading"><div><div className="eyebrow">FAULT BOUNDARY MODELING</div><h1>Failure domains</h1><p>Build hierarchical fault boundaries, assign components, and validate outage consequences against a local draft.</p></div><span className="small-chip"><Shield size={13} /> DRAFT WORKSPACE</span></div>
+        <FailureDomainEditor architecture={architecture} />
+      </section>}
+
+      {page === 'timeline' && <section className="page-content">
+        <div className="page-heading"><div><div className="eyebrow">DISCRETE EVENT SIMULATION</div><h1>Timeline lab</h1><p>Schedule modeled failures and recoveries, preserve scenarios locally, and compare the time spent in each state.</p></div><span className="small-chip"><Clock3 size={13} /> DETERMINISTIC · LOCAL</span></div>
+        <TimelineLab architecture={architecture} />
       </section>}
 
       {page === 'cutsets' && <section className="page-content">
@@ -296,6 +315,7 @@ function App() {
           </div>
           <div className="panel diff-results-panel"><div className="panel-heading"><div><h2>Resilience regressions</h2><p>Common single-component failures that produce worse critical capability states.</p></div></div>
             {!diffResult.resilience.simulation_comparison_supported && <div className="error-banner"><AlertTriangle size={15} />{diffResult.resilience.simulation_error || 'Simulation comparison is unavailable for cyclic models.'}</div>}
+            {(diffResult.resilience.uncompared_failure_domains.added_in_after.length > 0 || diffResult.resilience.uncompared_failure_domains.removed_from_after.length > 0) && <div className="notice-strip"><AlertTriangle size={16} /><div><strong>Some failure-domain comparisons were skipped</strong><span>Outage outcomes are compared only for shared domain IDs. Added but not compared: {diffResult.resilience.uncompared_failure_domains.added_in_after.join(', ') || 'none'}. Removed but not compared: {diffResult.resilience.uncompared_failure_domains.removed_from_after.join(', ') || 'none'}.</span></div></div>}
             {diffResult.resilience.regressions.length === 0 && diffResult.resilience.failure_domain_regressions.length === 0 ? <EmptyState title="No regressions detected" text="No shared component or failure-domain outage made a shared critical capability worse in this comparison." /> : <div className="finding-list">{diffResult.resilience.regressions.map((item) => <div className="finding-row severity-critical" key={`${item.fault_target}-${item.capability}`}><div className="finding-icon"><AlertTriangle size={17} /></div><div className="finding-body"><div className="finding-title-row"><strong>{item.fault_target} → {item.capability}</strong><span className="severity-label critical">component regression</span></div><p>{item.before_state} → {item.after_state}</p></div></div>)}{diffResult.resilience.failure_domain_regressions.map((item) => <div className="finding-row severity-critical" key={`${item.failure_domain}-${item.capability}`}><div className="finding-icon"><AlertTriangle size={17} /></div><div className="finding-body"><div className="finding-title-row"><strong>{item.failure_domain} → {item.capability}</strong><span className="severity-label critical">domain regression</span></div><p>{item.before_state} → {item.after_state}</p></div></div>)}</div>}
           </div>
           <div className="panel diff-results-panel"><div className="panel-heading"><div><h2>Structural changes</h2><p>Changes in components and dependency groups.</p></div></div>

@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check architecture resilience
-        uses: danimm09/impactgraph/.github/actions/resilience-check@v0.3.0a1
+        uses: danimm09/impactgraph/.github/actions/resilience-check@main
         with:
           architecture: architecture/impactgraph.yaml
           policies: architecture/resilience.yaml
@@ -30,13 +30,13 @@ jobs:
           upload-sarif: true
 ```
 
-Set `upload-sarif: false` (the default) when code-scanning permissions are unavailable; the job summary and annotations are still generated. Pin `impactgraph-ref` to a release tag or immutable commit SHA in security-sensitive workflows. The API does not send architecture data to a hosted ImpactGraph service.
+Set `upload-sarif: false` (the default) when code-scanning permissions are unavailable; the job summary and annotations are still generated. The current repository has no published release tag yet, so the example uses `@main`. Before using the action in a production workflow, pin both the action reference and `impactgraph-ref` to an immutable commit SHA; switch to a published release tag when one exists. The API does not send architecture data to a hosted ImpactGraph service.
 
 ## Direct CLI usage
 
 ```yaml
 - name: Install ImpactGraph
-  run: python -m pip install "impactgraph-resilience[web]==0.3.0a1"
+  run: python -m pip install "git+https://github.com/danimm09/impactgraph.git@main"
 
 - name: Run resilience contracts
   run: >-

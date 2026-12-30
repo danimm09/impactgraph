@@ -1,0 +1,95 @@
+{
+  "$defs": {
+    "ComponentReliabilityProfile": {
+      "additionalProperties": false,
+      "description": "Failure and repair assumptions for one architecture component.",
+      "properties": {
+        "component_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Component Id",
+          "type": "string"
+        },
+        "failure_rate_per_hour": {
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "Failure Rate Per Hour",
+          "type": "number"
+        },
+        "repair_time_hours": {
+          "exclusiveMinimum": 0,
+          "maximum": 8760,
+          "title": "Repair Time Hours",
+          "type": "number"
+        }
+      },
+      "required": [
+        "component_id",
+        "failure_rate_per_hour",
+        "repair_time_hours"
+      ],
+      "title": "ComponentReliabilityProfile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Bounded reproducible Monte Carlo availability-estimation request.",
+  "properties": {
+    "version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "horizon_hours": {
+      "default": 24,
+      "exclusiveMinimum": 0,
+      "maximum": 8760,
+      "title": "Horizon Hours",
+      "type": "number"
+    },
+    "sample_interval_minutes": {
+      "default": 5,
+      "maximum": 60,
+      "minimum": 1,
+      "title": "Sample Interval Minutes",
+      "type": "integer"
+    },
+    "trials": {
+      "default": 100,
+      "maximum": 500,
+      "minimum": 2,
+      "title": "Trials",
+      "type": "integer"
+    },
+    "seed": {
+      "default": 1,
+      "maximum": 4294967295,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "profiles": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ComponentReliabilityProfile"
+      },
+      "maxItems": 2000,
+      "title": "Profiles",
+      "type": "array"
+    },
+    "system_component_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 10000,
+      "title": "System Component Ids",
+      "type": "array"
+    }
+  },
+  "title": "MonteCarloRequest",
+  "type": "object"
+}
