@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { componentMatchesFilters, dependencyGroupLabel, dependencyGroupVisible, graphLayoutProfile, groupSemantics } from './graph-utils'
+import { componentMatchesFilters, dependencyGroupLabel, dependencyGroupVisible, graphLayoutProfile, groupSemantics, shortestDeclaredDependencyPath } from './graph-utils'
 import type { Component, DependencyGroup } from '../types'
 
 const component: Component = {
@@ -47,5 +47,71 @@ describe('graph semantics helpers', () => {
     expect(dependencyGroupVisible(quorum, new Set(['checkout', 'payment-a']))).toBe(true)
     expect(dependencyGroupVisible(quorum, new Set(['checkout']))).toBe(false)
     expect(dependencyGroupVisible(quorum, new Set(['payment-a']))).toBe(false)
+  })
+})
+
+
+describe('shortestDeclaredDependencyPath', () => {
+  const architecture = {
+    version: 1 as const,
+    components: [
+      { id: 'api', kind: 'service' as const },
+      { id: 'gateway', kind: 'gateway' as const },
+      { id: 'database', kind: 'database' as const },
+      { id: 'cache', kind: 'cache' as const },
+      { id: 'isolated', kind: 'service' as const },
+    ],
+    dependency_groups: [
+      { id: 'api-gateway', consumer: 'api', providers: ['gateway'], mode: 'all' as const },
+      { id: 'gateway-db', consumer: 'gateway', providers: ['database', 'cache'], mode: 'any' as const },
+    ],
+    failure_domains: [],
+  }
+
+  it('returns the shortest consumer-to-provider path through group nodes', () => {
+    expect(shortestDeclaredDependencyPath(architecture, 'api', 'database')).toEqual({
+      componentIds: ['api', 'gateway', 'database'],
+      groupIds: ['api-gateway', 'gateway-db'],
+      nodeIds: [
+        'api',
+        'dependency-group:api-gateway',
+        'gateway',
+        'dependency-group:gateway-db',
+        'database',
+      ],
+      edgeIds: [
+        'consumer:api-gateway',
+        'provider:api-gateway:gateway',
+        'consumer:gateway-db',
+        'provider:gateway-db:database',
+      ],
+    })
+  })
+
+  it('returns null for unrelated nodes and unknown components', () => {
+    expect(shortestDeclaredDependencyPath(architecture, 'api', 'isolated')).toBeNull()
+    expect(shortestDeclaredDependencyPath(architecture, 'missing', 'database')).toBeNull()
+  })
+
+  it('returns a one-node path when source and target are identical', () => {
+    expect(shortestDeclaredDependencyPath(architecture, 'api', 'api')).toEqual({
+      componentIds: ['api'],
+      groupIds: [],
+      nodeIds: ['api'],
+      edgeIds: [],
+    })
+  })
+
+  it('avoids cycles and selects a deterministic path when multiple paths have equal length', () => {
+    const cyclic = {
+      ...architecture,
+      dependency_groups: [
+        ...architecture.dependency_groups,
+        { id: 'gateway-api', consumer: 'gateway', providers: ['api'], mode: 'all' as const },
+        { id: 'api-db-direct', consumer: 'api', providers: ['database'], mode: 'all' as const },
+      ],
+    }
+    expect(shortestDeclaredDependencyPath(cyclic, 'api', 'database')?.componentIds).toEqual(['api', 'database'])
+    expect(shortestDeclaredDependencyPath(cyclic, 'gateway', 'api')?.componentIds).toEqual(['gateway', 'api'])
   })
 })
