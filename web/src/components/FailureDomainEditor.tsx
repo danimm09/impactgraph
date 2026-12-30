@@ -333,10 +333,6 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
       setError('The Monte Carlo model supports at most 2,000 component reliability profiles.')
       return
     }
-    if (mcProfiles.length >= 2_000) {
-      setError('The Monte Carlo model supports at most 2,000 component reliability profiles.')
-      return
-    }
     if (mcProfiles.some((profile) => profile.component_id === mcProfileComponent)) {
       setError('A reliability profile already exists for this component.')
       return
