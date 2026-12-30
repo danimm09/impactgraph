@@ -83,7 +83,7 @@ jobs:
           name: impactgraph-dist-${{ github.sha }}
           path: dist/*
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
   frontend:
     runs-on: ubuntu-latest
