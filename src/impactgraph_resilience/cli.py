@@ -20,7 +20,7 @@ from .contracts import evaluate_contracts
 from .cut_sets import find_minimal_cut_sets
 from .diff import diff_architectures
 from .graph import find_cycles
-from .importers import inspect_docker_compose
+from .importers import available_importers, inspect_docker_compose, inspect_importer
 from .loader import ModelLoadError, load_architecture, load_policies, load_scenario
 from .reporters import (
     analysis_markdown,
@@ -185,6 +185,54 @@ def import_compose_command(
         + "\n".join(f"• {warning}" for warning in review["warnings"]),
         title="Docker Compose import",
     ))
+
+
+@app.command("import")
+def import_command(
+    importer: str = typer.Argument(..., help="Importer name: docker-compose, kubernetes, terraform, or a trusted plugin."),
+    source: Path = typer.Argument(..., exists=True, readable=True, help="Local source file."),
+    output: Path = typer.Option(Path("impactgraph.imported.yaml"), "--output", "-o", help="Destination architecture YAML."),
+    force: bool = typer.Option(False, "--force", help="Overwrite an existing destination file."),
+    review_output: Path | None = typer.Option(None, "--review-output", help="Optional JSON report describing imported and intentionally unmodeled constructs."),
+) -> None:
+    """Import a local infrastructure description using a built-in or installed plugin."""
+    if output.exists() and not force:
+        console.print(f"[red]Refusing to overwrite {output}. Use --force.[/red]")
+        raise typer.Exit(code=2)
+    try:
+        architecture, review = inspect_importer(importer, source)
+    except (ModelLoadError, ValueError) as exc:
+        console.print(f"[red]Import failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    output.parent.mkdir(parents=True, exist_ok=True)
+    serialized = yaml.safe_dump(
+        architecture.model_dump(mode="json", exclude_none=True),
+        sort_keys=False,
+        allow_unicode=True,
+    )
+    output.write_text(serialized, encoding="utf-8")
+    if review_output:
+        review_output.parent.mkdir(parents=True, exist_ok=True)
+        review_output.write_text(to_json(review), encoding="utf-8")
+        console.print(f"Wrote importer review report to [bold]{review_output}[/bold]")
+    console.print(Panel(
+        f"Imported [bold]{len(architecture.components)}[/bold] components and "
+        f"[bold]{len(architecture.dependency_groups)}[/bold] dependency groups "
+        f"using [cyan]{importer}[/cyan] to [cyan]{output}[/cyan].\n\n"
+        + "\n".join(f"• {warning}" for warning in review.get("warnings", [])),
+        title="Infrastructure import",
+    ))
+
+
+@app.command("importers")
+def list_importers_command() -> None:
+    """List built-in and installed architecture importer plugins."""
+    table = Table(title="Available architecture importers")
+    table.add_column("Name")
+    table.add_column("Type")
+    for name in available_importers():
+        table.add_row(name, "Built-in" if name in {"docker-compose", "kubernetes", "terraform"} else "Installed plugin")
+    console.print(table)
 
 
 @app.command()
