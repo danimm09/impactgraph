@@ -243,3 +243,84 @@ def test_initial_component_state_remains_a_root_alongside_dependency_faults():
         "fault:component:database",
     }
 
+
+def test_overlapping_equal_severity_faults_remain_independent_roots():
+    architecture = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {"id": "consumer"},
+            {"id": "provider", "failure_domain": "zone-a"},
+        ],
+        "dependency_groups": [{
+            "id": "consumer-provider",
+            "consumer": "consumer",
+            "providers": ["provider"],
+            "mode": "all",
+        }],
+    })
+    scenario_model = Scenario.model_validate({
+        "scenario": {"id": "overlapping-outages"},
+        "faults": [
+            {"target": "provider", "state": "UNAVAILABLE"},
+            {
+                "target_type": "failure_domain",
+                "target": "zone-a",
+                "state": "UNAVAILABLE",
+            },
+        ],
+    })
+
+    result = SimulationEngine(architecture).run(scenario_model)
+
+    provider_events = [
+        event for event in result.trace
+        if event.component == "provider" and event.policy == "injected"
+    ]
+    consumer_event = next(event for event in result.trace if event.component == "consumer")
+    assert len(provider_events) == 2
+    assert set(consumer_event.root_fault_ids) == {
+        "fault:component:provider",
+        "fault:failure_domain:zone-a",
+    }
+    assert set(consumer_event.cause_event_ids) == {
+        event.event_id for event in provider_events
+    }
+
+
+def test_weaker_overlapping_fault_is_not_propagated_below_final_state():
+    architecture = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {"id": "consumer"},
+            {"id": "provider", "failure_domain": "zone-a"},
+        ],
+        "dependency_groups": [{
+            "id": "consumer-provider",
+            "consumer": "consumer",
+            "providers": ["provider"],
+            "mode": "all",
+        }],
+    })
+    scenario_model = Scenario.model_validate({
+        "scenario": {"id": "different-severity-outages"},
+        "faults": [
+            {"target": "provider", "state": "DEGRADED"},
+            {
+                "target_type": "failure_domain",
+                "target": "zone-a",
+                "state": "UNAVAILABLE",
+            },
+        ],
+    })
+
+    result = SimulationEngine(architecture).run(scenario_model)
+
+    provider_events = [
+        event for event in result.trace
+        if event.component == "provider" and event.policy == "injected"
+    ]
+    consumer_event = next(event for event in result.trace if event.component == "consumer")
+    assert len(provider_events) == 2
+    assert consumer_event.root_fault_ids == ("fault:failure_domain:zone-a",)
+    assert consumer_event.cause_event_ids == (provider_events[1].event_id,)
+

@@ -270,6 +270,7 @@ class SimulationEngine:
         for group_id, provider_id in sorted(active_edge_faults):
             injected.append(f"dependency_edge:{group_id}::{provider_id}")
 
+        pre_fault_states = dict(states)
         for fault in sorted(scenario.faults, key=lambda item: (item.target_type, item.target)):
             if fault.target_type == "component":
                 targets = [fault.target]
@@ -280,11 +281,12 @@ class SimulationEngine:
                 )
             injected.append(f"{fault.target_type}:{fault.target}")
             root_id = f"fault:{fault.target_type}:{fault.target}"
+            fault_state = State(fault.state)
             for target in targets:
                 old = states[target]
-                new = worse_state(old, State(fault.state))
+                new = worse_state(old, fault_state)
+                # A stronger direct cause replaces weaker baseline/fault causes.
                 if new != old:
-                    roots_by_component[target].add(root_id)
                     event_id = next_event_id()
                     trace.append(PropagationEvent(
                         event_id=event_id,
@@ -297,8 +299,33 @@ class SimulationEngine:
                         policy="injected",
                         explanation=f"{fault.reason} (target: {fault.target_type}:{fault.target})",
                         root_fault_ids=(root_id,),
-                        contribution_state=new.name,
+                        contribution_state=fault_state.name,
                     ))
+                    roots_by_component[target] = {root_id}
+                    event_ids_by_component[target] = [event_id]
+                # A same-severity fault is an independent root only when an
+                # earlier scenario fault has already raised the state above
+                # its declared/observed baseline. Repeating the baseline state
+                # does not manufacture a new cause.
+                elif (
+                    fault_state == old
+                    and STATE_RANK[old] > STATE_RANK[pre_fault_states[target]]
+                ):
+                    event_id = next_event_id()
+                    trace.append(PropagationEvent(
+                        event_id=event_id,
+                        iteration=0,
+                        component=target,
+                        previous_state=old.name,
+                        new_state=new.name,
+                        dependency_group=None,
+                        providers=(),
+                        policy="injected",
+                        explanation=f"{fault.reason} (target: {fault.target_type}:{fault.target})",
+                        root_fault_ids=(root_id,),
+                        contribution_state=fault_state.name,
+                    ))
+                    roots_by_component[target].add(root_id)
                     event_ids_by_component[target].append(event_id)
                 states[target] = new
 
@@ -348,10 +375,13 @@ class SimulationEngine:
                         root_fault_ids=tuple(root_faults),
                         contribution_state=contribution.name,
                     ))
-                    # Keep weaker contributions visible in this component's
-                    # trace, but do not claim they caused its already-worse
-                    # state or propagate them as causes to downstream nodes.
-                    if STATE_RANK[contribution] >= STATE_RANK[current]:
+                    # Stronger contributions replace weaker causes; equally
+                    # severe groups remain independent explanations. Weaker
+                    # contributions stay visible locally but are not propagated.
+                    if STATE_RANK[contribution] > STATE_RANK[current]:
+                        event_ids_by_component[component_id] = [event_id]
+                        roots_by_component[component_id] = set(root_faults)
+                    elif STATE_RANK[contribution] == STATE_RANK[current]:
                         event_ids_by_component[component_id].append(event_id)
                         roots_by_component[component_id].update(root_faults)
                 current = candidate
