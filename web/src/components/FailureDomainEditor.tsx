@@ -188,7 +188,7 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
       consumer: newGroupConsumer,
       providers,
       mode: newGroupMode,
-      min_available: newGroupMode === 'quorum' ? newGroupMinimum : null,
+      ...(newGroupMode === 'quorum' ? { min_available: newGroupMinimum } : {}),
     } as DraftGroup
     try {
       validateGroup(group)
