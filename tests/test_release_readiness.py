@@ -205,3 +205,12 @@ def test_readme_relative_markdown_links_resolve_to_repository_files():
             continue
         assert (root / target).is_file(), f"README link does not resolve: {target}"
 
+
+def test_release_workflow_is_valid_yaml_with_build_and_publish_jobs():
+    root = Path(__file__).resolve().parents[1]
+    workflow = yaml.safe_load(
+        (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    )
+
+    assert set(workflow["jobs"]) == {"build", "publish"}
+

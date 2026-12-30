@@ -236,3 +236,21 @@ def test_markdown_reports_escape_untrusted_html_and_heading_injection():
     assert "\n## forged section" not in analysis_report
     assert "\n## forged assumption" not in analysis_report
 
+
+def test_diff_markdown_escapes_simulation_errors_and_assumptions():
+    architecture = load_architecture(ROOT / "examples/ecommerce/impactgraph.yaml")
+    result = diff_architectures(architecture, architecture)
+    result["resilience"]["simulation_comparison_supported"] = False
+    result["resilience"]["simulation_error"] = '</ul>\\n# forged heading <script>alert(7)</script>'
+    result["assumptions"] = ['<img src=x onerror="alert(8)">\\n## forged assumption']
+
+    rendered = diff_markdown(result)
+
+    assert "<script>" not in rendered
+    assert "<img" not in rendered
+    assert "&lt;script&gt;" in rendered
+    assert "&lt;img" in rendered
+    assert "&lt;/ul&gt;" in rendered
+    assert "\\n# forged heading" not in rendered
+    assert "\\n## forged assumption" not in rendered
+
