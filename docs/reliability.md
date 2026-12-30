@@ -28,8 +28,8 @@ The selected system is available when none of the selected components is \`UNAVA
 
 ## Limits
 
-- At most 500 trials.
-- At most 50,000 total trial sample steps.
+- Between 2 and 500 trials; fewer than 30 trials produce a warning that the normal-approximation confidence interval may be unstable.
+- At most 50,000 total trial sample steps and 2,000,000 component-sample work units.
 - Horizon up to 8,760 hours.
 - Sample interval from 1 to 60 minutes.
 - At most 2,000 component reliability profiles.
