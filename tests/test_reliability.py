@@ -156,3 +156,33 @@ def test_monte_carlo_rejects_non_finite_horizons_and_invalid_component_ids():
 def test_monte_carlo_requires_two_or_more_trials_for_interval_estimation():
     with pytest.raises(ValidationError):
         request(trials=1)
+
+
+def test_monte_carlo_weights_a_partial_final_interval_by_elapsed_time(monkeypatch):
+    class AlwaysZeroRandom:
+        def __init__(self, seed):
+            pass
+
+        def random(self):
+            return 0.0
+
+    monkeypatch.setattr("impactgraph_resilience.reliability.random.Random", AlwaysZeroRandom)
+    model = architecture()
+    report = run_monte_carlo(model, request(
+        horizon_hours=1.5,
+        sample_interval_minutes=60,
+        trials=2,
+        profiles=[{
+            "component_id": "api",
+            "failure_rate_per_hour": 10_000,
+            "repair_time_hours": 0.01,
+        }],
+        system_component_ids=["api"],
+    ))
+
+    # The component is unavailable for the first 60 minutes and healthy for
+    # the final 30 minutes. Availability must therefore be 30/90, not 1/2.
+    assert report.system_availability == pytest.approx(1 / 3)
+    assert report.components["api"].mean == pytest.approx(1 / 3)
+    assert report.components["api"].unavailable_fraction == pytest.approx(2 / 3)
+    assert report.components["api"].degraded_fraction == pytest.approx(0.0)

@@ -182,10 +182,10 @@ def run_monte_carlo(
 
     for _trial in range(request.trials):
         raw_states = dict(model_states)
-        available_counts = {component_id: 0 for component_id in component_ids}
-        degraded_counts = {component_id: 0 for component_id in component_ids}
-        unavailable_counts = {component_id: 0 for component_id in component_ids}
-        system_up_count = 0
+        available_hours = {component_id: 0.0 for component_id in component_ids}
+        degraded_hours = {component_id: 0.0 for component_id in component_ids}
+        unavailable_hours = {component_id: 0.0 for component_id in component_ids}
+        system_available_hours = 0.0
 
         for sample_index in range(samples_per_trial):
             elapsed_hours = sample_index * interval_hours
@@ -213,24 +213,24 @@ def run_monte_carlo(
             }
             for component_id, state in propagated_states.items():
                 if state == State.UNAVAILABLE:
-                    unavailable_counts[component_id] += 1
+                    unavailable_hours[component_id] += delta_hours
                 else:
-                    available_counts[component_id] += 1
+                    available_hours[component_id] += delta_hours
                 if state == State.DEGRADED:
-                    degraded_counts[component_id] += 1
+                    degraded_hours[component_id] += delta_hours
             if all(propagated_states[component_id] != State.UNAVAILABLE for component_id in system_ids):
-                system_up_count += 1
+                system_available_hours += delta_hours
 
-        system_trial_availability.append(system_up_count / samples_per_trial)
+        system_trial_availability.append(system_available_hours / request.horizon_hours)
         for component_id in component_ids:
             component_trial_availability[component_id].append(
-                available_counts[component_id] / samples_per_trial
+                available_hours[component_id] / request.horizon_hours
             )
             component_trial_degraded[component_id].append(
-                degraded_counts[component_id] / samples_per_trial
+                degraded_hours[component_id] / request.horizon_hours
             )
             component_trial_unavailable[component_id].append(
-                unavailable_counts[component_id] / samples_per_trial
+                unavailable_hours[component_id] / request.horizon_hours
             )
 
     component_results = {
