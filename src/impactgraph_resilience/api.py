@@ -50,13 +50,13 @@ class ModelSimulationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     architecture: Architecture
     scenario: Scenario
-    observed_states: dict[str, State] = Field(default_factory=dict)
+    observed_states: dict[str, State] = Field(default_factory=dict, max_length=MAX_API_COMPONENTS)
 
 
 class PrometheusObservationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     architecture: Architecture
-    exposition: str = Field(max_length=4 * 1024 * 1024)
+    exposition: str = Field(max_length=MAX_API_BODY_BYTES)
     observed_at_ms: int | None = Field(default=None, ge=0)
     mapping: PrometheusObservationMapping | None = None
 
