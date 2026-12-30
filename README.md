@@ -58,6 +58,7 @@ It helps answer questions such as:
 - CLI reports in terminal, JSON, Markdown, HTML, and Mermaid formats.
 - Local FastAPI endpoints with bounded request/model sizes, concurrency guards, and optional bearer authentication for remote service use.
 - Read-only Prometheus text-snapshot ingestion with explicit component/metric mapping, freshness/conflict detection, and observed-state simulation baselines; no live scraping or polling.
+- Reproducible, seeded Monte Carlo availability estimates from explicit per-component exponential failure/repair profiles, with sample/work budgets, system confidence intervals, component distributions, and assumption warnings; no universal or empirically inferred probabilities.
 - React/Cytoscape workbench with overview, architecture explorer, failure-domain hierarchy editor, static simulation lab, deterministic Timeline Lab, findings, architecture diff, and bounded Minimal Cut Sets analysis.
 - Graph explorer supports shortest declared dependency-path highlighting, optional compound-node grouping by component kind, fit/zoom/center controls, and a clickable minimap while preserving pan/zoom during ordinary filter changes.
 - Timeline Lab supports multiple fault/recovery windows, local scenario save/load, JSON import/export, bounded browser-local run history, replay, and state-duration comparisons.
