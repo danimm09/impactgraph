@@ -180,6 +180,7 @@ class SimulationEngine:
         scenario: Scenario,
         *,
         dependency_edge_faults: set[tuple[str, str]] | frozenset[tuple[str, str]] | None = None,
+        initial_states: Mapping[str, State | str] | None = None,
     ) -> SimulationResult:
         active_edge_faults = frozenset(dependency_edge_faults or ())
         known_edges = {
@@ -206,9 +207,25 @@ class SimulationEngine:
                        *(f"failure_domain:{item}" for item in unknown_domains)]
             raise SimulationError(f"Scenario references unknown target(s): {', '.join(unknown)}")
 
-        states: dict[str, State] = {
+        declared_states = {
             component.id: State(component.initial_state) for component in self.architecture.components
         }
+        observed_states: dict[str, State] = {}
+        if initial_states is not None:
+            unknown_observations = sorted(set(initial_states) - set(self.components))
+            if unknown_observations:
+                raise SimulationError(
+                    "Observed states reference unknown component(s): "
+                    + ", ".join(unknown_observations)
+                )
+            try:
+                observed_states = {
+                    component_id: State.parse(state)
+                    for component_id, state in initial_states.items()
+                }
+            except ValueError as exc:
+                raise SimulationError(str(exc)) from exc
+        states: dict[str, State] = {**declared_states, **observed_states}
         trace: list[PropagationEvent] = []
         injected: list[str] = []
         event_ids_by_component: dict[str, list[str]] = {key: [] for key in self.components}
@@ -219,6 +236,28 @@ class SimulationEngine:
             nonlocal sequence
             sequence += 1
             return f"event-{sequence:05d}"
+
+        for component_id, observed_state in sorted(observed_states.items()):
+            declared_state = declared_states[component_id]
+            root_id = f"observation:component:{component_id}"
+            if observed_state != declared_state:
+                event_id = next_event_id()
+                trace.append(PropagationEvent(
+                    event_id=event_id,
+                    iteration=0,
+                    component=component_id,
+                    previous_state=declared_state.name,
+                    new_state=observed_state.name,
+                    dependency_group=None,
+                    providers=(),
+                    policy="observed_baseline",
+                    explanation="Component baseline state supplied by an explicit external observation snapshot.",
+                    root_fault_ids=(root_id,) if observed_state != State.HEALTHY else (),
+                    contribution_state=observed_state.name,
+                ))
+                event_ids_by_component[component_id].append(event_id)
+            if observed_state != State.HEALTHY:
+                roots_by_component[component_id].add(root_id)
 
         for group_id, provider_id in sorted(active_edge_faults):
             injected.append(f"dependency_edge:{group_id}::{provider_id}")
