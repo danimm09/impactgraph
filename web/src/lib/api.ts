@@ -1,4 +1,4 @@
-import type { Analysis, Architecture, ArchitectureDiff, CutSetReport, PrometheusObservationMapping, PrometheusObservationReport, SimulationResult, State, TemporalScenario, TemporalSimulationResult } from '../types'
+import type { Analysis, Architecture, ArchitectureDiff, CutSetReport, MonteCarloReport, MonteCarloRequest, PrometheusObservationMapping, PrometheusObservationReport, SimulationResult, State, TemporalScenario, TemporalSimulationResult } from '../types'
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '')
 const DEFAULT_TIMEOUT_MS = 15_000
@@ -72,6 +72,9 @@ export const api = {
   }, 60_000),
   observePrometheus: (architecture: Architecture, exposition: string, observedAtMs?: number, mapping?: Partial<PrometheusObservationMapping>, signal?: AbortSignal) => request<PrometheusObservationReport>('/api/v1/observations/prometheus', {
     method: 'POST', body: JSON.stringify({ architecture, exposition, ...(observedAtMs === undefined ? {} : { observed_at_ms: observedAtMs }), ...(mapping ? { mapping } : {}) }), signal,
+  }, 60_000),
+  runMonteCarlo: (architecture: Architecture, payload: MonteCarloRequest, signal?: AbortSignal) => request<MonteCarloReport>('/api/v1/simulate/monte-carlo', {
+    method: 'POST', body: JSON.stringify({ architecture, request: payload }), signal,
   }, 60_000),
   temporalSimulate: (payload: TemporalScenario, signal?: AbortSignal) => request<TemporalSimulationResult>('/api/v1/simulate/temporal', {
     method: 'POST', body: JSON.stringify(payload), signal,
