@@ -232,7 +232,7 @@ npm run typecheck
 npm run build
 ~~~
 
-CI exercises Python 3.11–3.13 on Ubuntu, Windows, and macOS, plus frontend dependency audit, tests, type checking, and production build. See the live [GitHub Actions runs](https://github.com/danimm09/impactgraph/actions).
+CI exercises Python 3.11–3.13 on Ubuntu, Windows, and macOS, plus frontend dependency audit, tests, type checking, production build, and wheel/sdist installation on a separate clean runner. See the live [GitHub Actions runs](https://github.com/danimm09/impactgraph/actions).
 
 ## Project status
 

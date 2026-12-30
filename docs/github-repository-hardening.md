@@ -9,7 +9,7 @@ In **Settings → Branches → Add branch protection rule** (or the repository's
 - Require a pull request before merging.
 - Require the branch to be up to date before merging.
 - Require status checks to pass before merging.
-- Require all ten checks from .github/workflows/ci.yml:
+- Require all eleven checks from .github/workflows/ci.yml:
   - python (ubuntu-latest, 3.11)
   - python (ubuntu-latest, 3.12)
   - python (ubuntu-latest, 3.13)
@@ -20,6 +20,7 @@ In **Settings → Branches → Add branch protection rule** (or the repository's
   - python (macos-latest, 3.12)
   - python (macos-latest, 3.13)
   - frontend
+  - distribution-install
 - Block force pushes and branch deletion.
 - Do not allow bypass of the required checks for routine changes.
 

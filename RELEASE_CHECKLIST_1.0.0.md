@@ -31,7 +31,7 @@ item is verified on the exact commit proposed for release.
 - [ ] Python coverage remains at least 85%; Ruff, pip-audit, and generated-schema
       checks pass on the final candidate.
 - [ ] Wheel and source distribution pass content verification and isolated
-      installation/CLI smoke tests.
+      installation/CLI smoke tests on a separate clean runner.
 - [ ] Web workbench archive is built from the same tag and passes import, tests,
       type-check, and production build.
 - [ ] Release workflow requires the tagged commit to be reachable from `main`, validates the workbench archive contents, and attaches SHA-256 checksums for all distributions.

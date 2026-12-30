@@ -242,3 +242,30 @@ def test_all_external_github_actions_are_pinned_to_full_commit_shas():
             assert re.fullmatch(r"[0-9a-f]{40}", revision), (
                 f"Action must be pinned to an immutable 40-character commit SHA: {reference}"
             )
+
+
+def test_ci_verifies_wheel_and_sdist_on_a_separate_clean_runner():
+    root = Path(__file__).resolve().parents[1]
+    workflow = yaml.safe_load(
+        (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    )
+    jobs = workflow["jobs"]
+    install_job = jobs["distribution-install"]
+
+    assert install_job["needs"] == ["python", "frontend"]
+    assert install_job["runs-on"] == "ubuntu-latest"
+    install_steps = "\n".join(step.get("run", "") for step in install_job["steps"])
+    download_refs = [step.get("uses", "") for step in install_job["steps"]]
+    assert any(reference.startswith("actions/download-artifact@") for reference in download_refs)
+    assert ".clean-wheel-venv" in install_steps
+    assert ".clean-sdist-venv" in install_steps
+    assert "impactgraph validate" in install_steps
+
+    python_steps = jobs["python"]["steps"]
+    upload_steps = [
+        step for step in python_steps
+        if step.get("name") == "Upload distributions for clean-runner installation"
+    ]
+    assert len(upload_steps) == 1
+    assert upload_steps[0]["if"] == "matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'"
+
