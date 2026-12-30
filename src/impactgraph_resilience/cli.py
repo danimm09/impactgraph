@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-import time
 import ipaddress
+import json
 import os
 import sys
+import time
 from importlib.resources import files as resource_files
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from .cut_sets import find_minimal_cut_sets
 from .diff import diff_architectures
 from .graph import find_cycles
 from .importers import available_importers, inspect_docker_compose, inspect_importer
+from .models import State
 from .loader import (
     ModelLoadError,
     load_architecture,
@@ -40,7 +42,12 @@ from .reporters import (
 from .sarif import contracts_to_sarif
 from .simulation import SimulationEngine, SimulationError
 from .temporal import TemporalSimulationEngine
-from .observability import PrometheusObservationMapping, observe_prometheus_snapshot
+from .observability import (
+    MAX_OBSERVATION_TIMESTAMP_MS,
+    MAX_PROMETHEUS_BYTES,
+    PrometheusObservationMapping,
+    observe_prometheus_snapshot,
+)
 
 app = typer.Typer(
     name="impactgraph",
@@ -598,18 +605,65 @@ def diff_command(
 
 
 
+@app.command("simulate-observed")
+def simulate_observed_command(
+    model: Path = typer.Option(..., "--model", "-m", exists=True, readable=True, help="Architecture YAML file."),
+    scenario: Path = typer.Argument(..., exists=True, readable=True, help="Scenario YAML file."),
+    observations: Path = typer.Option(..., "--observations", exists=True, readable=True, help="JSON report written by observe-prometheus."),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Optional simulation report destination."),
+    format: str = typer.Option("json", "--format", help="json or markdown."),
+) -> None:
+    """Replay a saved Prometheus observation report as the simulation baseline."""
+    try:
+        if observations.stat().st_size > 4 * 1024 * 1024:
+            raise ValueError("Observation report exceeds the 4 MiB safety limit")
+        payload = json.loads(observations.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict) or not isinstance(payload.get("components"), dict):
+            raise ValueError("Observation report must contain a components object")
+        observed_states: dict[str, State] = {}
+        for component_id, observation in payload["components"].items():
+            if not isinstance(component_id, str) or not component_id:
+                raise ValueError("Observation report contains an invalid component ID")
+            if not isinstance(observation, dict) or "state" not in observation:
+                raise ValueError(f"Observation for component {component_id!r} must contain a state")
+            observed_states[component_id] = State(observation["state"])
+        if not observed_states:
+            raise ValueError("Observation report contains no usable component states")
+        architecture = load_architecture(model)
+        scenario_model = load_scenario(scenario)
+        result = SimulationEngine(architecture).run(
+            scenario_model,
+            initial_states=observed_states,
+        ).to_dict()
+    except (ModelLoadError, SimulationError, ValueError, OSError, UnicodeDecodeError) as exc:
+        console.print(f"[red]Observed-state simulation failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    if format == "json":
+        rendered = to_json(result)
+    elif format == "markdown":
+        rendered = simulation_markdown(result)
+    else:
+        console.print("[red]Unsupported format. Choose json or markdown.[/red]")
+        raise typer.Exit(code=2)
+    _write_or_print(rendered, output)
+
+
 @app.command("observe-prometheus")
 def observe_prometheus_command(
     model: Path = typer.Option(..., "--model", "-m", exists=True, readable=True, help="Architecture YAML file."),
     snapshot: Path = typer.Argument(..., exists=True, readable=True, help="Prometheus text exposition snapshot."),
     mapping: Path | None = typer.Option(None, "--mapping", exists=True, readable=True, help="Optional JSON observation mapping."),
-    observed_at_ms: int | None = typer.Option(None, "--observed-at-ms", min=0, help="Snapshot capture time as Unix milliseconds; defaults to now."),
+    observed_at_ms: int | None = typer.Option(None, "--observed-at-ms", min=0, max=MAX_OBSERVATION_TIMESTAMP_MS, help="Snapshot capture time as Unix milliseconds; defaults to now."),
     output: Path | None = typer.Option(None, "--output", "-o", help="Optional JSON report destination."),
 ) -> None:
     """Import a local Prometheus text snapshot using explicit status mappings."""
     try:
         architecture = load_architecture(model)
+        if snapshot.stat().st_size > MAX_PROMETHEUS_BYTES:
+            raise ValueError(f"Prometheus snapshot exceeds the {MAX_PROMETHEUS_BYTES}-byte limit")
         exposition = snapshot.read_text(encoding="utf-8")
+        if mapping and mapping.stat().st_size > 64 * 1024:
+            raise ValueError("Prometheus mapping JSON exceeds the 64 KiB limit")
         selected_mapping = (
             PrometheusObservationMapping.model_validate_json(mapping.read_text(encoding="utf-8"))
             if mapping else None
