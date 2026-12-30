@@ -6,6 +6,8 @@ import type { Analysis, Architecture, FailureDomain, PrometheusObservationReport
 
 const STORAGE_KEY = 'impactgraph-architecture-draft-v1'
 const domainKinds: FailureDomain['kind'][] = ['provider', 'region', 'zone', 'cluster', 'host', 'storage', 'network', 'custom']
+type DraftComponent = Architecture['components'][number]
+type DraftGroup = Architecture['dependency_groups'][number]
 
 function cloneArchitecture(value: Architecture): Architecture {
   return JSON.parse(JSON.stringify(value)) as Architecture
@@ -66,6 +68,17 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
   const [domainDescription, setDomainDescription] = useState('')
   const [selectedDomainId, setSelectedDomainId] = useState(draft.failure_domains?.[0]?.id || '')
   const [selectedComponentId, setSelectedComponentId] = useState(draft.components[0]?.id || '')
+  const [newComponentId, setNewComponentId] = useState('')
+  const [newComponentName, setNewComponentName] = useState('')
+  const [newComponentKind, setNewComponentKind] = useState('service')
+  const [newComponentCriticality, setNewComponentCriticality] = useState('standard')
+  const [newComponentInitialState, setNewComponentInitialState] = useState<State>('HEALTHY')
+  const [selectedGroupId, setSelectedGroupId] = useState(draft.dependency_groups[0]?.id || '')
+  const [newGroupId, setNewGroupId] = useState('')
+  const [newGroupConsumer, setNewGroupConsumer] = useState(draft.components[0]?.id || '')
+  const [newGroupProviders, setNewGroupProviders] = useState('')
+  const [newGroupMode, setNewGroupMode] = useState<'all' | 'any' | 'quorum'>('all')
+  const [newGroupMinimum, setNewGroupMinimum] = useState(1)
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   const [simulation, setSimulation] = useState<SimulationResult | null>(null)
   const [busy, setBusy] = useState<'analysis' | 'simulation' | null>(null)
@@ -81,6 +94,7 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
   const domains = draft.failure_domains || []
   const selectedDomain = domains.find((domain) => domain.id === selectedDomainId) || domains[0]
   const selectedComponent = draft.components.find((component) => component.id === selectedComponentId) || draft.components[0]
+  const selectedGroup = draft.dependency_groups.find((group) => group.id === selectedGroupId) || draft.dependency_groups[0]
   const domainMembers = useMemo(() => {
     const result = new Map<string, string[]>()
     for (const domain of domains) result.set(domain.id, [])
@@ -102,6 +116,104 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
     } catch {
       setNotice('Browser storage is unavailable or full. Export the architecture JSON to keep a copy.')
     }
+  }
+
+  const updateComponent = (id: string, patch: Partial<DraftComponent>) => {
+    persistDraft({
+      ...draft,
+      components: draft.components.map((component) => component.id === id ? { ...component, ...patch } : component),
+    })
+  }
+
+  const addComponent = () => {
+    const id = newComponentId.trim()
+    if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(id)) {
+      setError('Use a valid component ID: 1–128 alphanumeric, dot, underscore, colon or hyphen characters.')
+      return
+    }
+    if (draft.components.some((component) => component.id === id)) {
+      setError('A component with that ID already exists.')
+      return
+    }
+    const component: DraftComponent = {
+      id,
+      name: newComponentName.trim() || undefined,
+      kind: newComponentKind as DraftComponent['kind'],
+      criticality: newComponentCriticality as DraftComponent['criticality'],
+      initial_state: newComponentInitialState,
+      failure_domains: [],
+    }
+    persistDraft({ ...draft, components: [...draft.components, component] })
+    setSelectedComponentId(id)
+    setNewGroupConsumer(id)
+    setNewComponentId('')
+    setNewComponentName('')
+  }
+
+  const deleteComponent = (id: string) => {
+    const referenced = draft.dependency_groups.some((group) =>
+      group.consumer === id || group.providers.includes(id),
+    )
+    const assigned = domains.some((domain) => (domainMembers.get(domain.id) || []).includes(id))
+    if (referenced || assigned) {
+      setError('Remove dependency references and failure-domain memberships before deleting this component.')
+      return
+    }
+    const next = { ...draft, components: draft.components.filter((component) => component.id !== id) }
+    persistDraft(next)
+    if (selectedComponentId === id) setSelectedComponentId(next.components[0]?.id || '')
+  }
+
+  const validateGroup = (group: DraftGroup) => {
+    const ids = new Set(draft.components.map((component) => component.id))
+    if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(group.id)) throw new Error('Use a valid dependency-group ID.')
+    if (!ids.has(group.consumer)) throw new Error('Select a consumer component from this architecture.')
+    if (group.providers.length === 0) throw new Error('A dependency group needs at least one provider.')
+    if (new Set(group.providers).size !== group.providers.length) throw new Error('Provider IDs must be unique.')
+    if (group.providers.includes(group.consumer)) throw new Error('A component cannot provide its own dependency group.')
+    if (group.providers.some((provider) => !ids.has(provider))) throw new Error('Every provider must exist in the architecture.')
+    if (group.mode === 'quorum' && (!Number.isInteger(group.min_available) || Number(group.min_available) < 1 || Number(group.min_available) > group.providers.length)) {
+      throw new Error('Quorum minimum must be between 1 and the number of providers.')
+    }
+  }
+
+  const addDependencyGroup = () => {
+    const providers = [...new Set(newGroupProviders.split(',').map((id) => id.trim()).filter(Boolean))]
+    const group = {
+      id: newGroupId.trim(),
+      consumer: newGroupConsumer,
+      providers,
+      mode: newGroupMode,
+      min_available: newGroupMode === 'quorum' ? newGroupMinimum : null,
+    } as DraftGroup
+    try {
+      validateGroup(group)
+      if (draft.dependency_groups.some((item) => item.id === group.id)) throw new Error('A dependency group with that ID already exists.')
+      persistDraft({ ...draft, dependency_groups: [...draft.dependency_groups, group] })
+      setSelectedGroupId(group.id)
+      setNewGroupId('')
+      setNewGroupProviders('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid dependency group.')
+    }
+  }
+
+  const updateDependencyGroup = (id: string, patch: Partial<DraftGroup>) => {
+    const nextGroups = draft.dependency_groups.map((group) => group.id === id ? { ...group, ...patch } : group)
+    const updated = nextGroups.find((group) => group.id === id)
+    if (!updated) return
+    try {
+      validateGroup(updated)
+      persistDraft({ ...draft, dependency_groups: nextGroups })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid dependency group.')
+    }
+  }
+
+  const deleteDependencyGroup = (id: string) => {
+    const next = { ...draft, dependency_groups: draft.dependency_groups.filter((group) => group.id !== id) }
+    persistDraft(next)
+    if (selectedGroupId === id) setSelectedGroupId(next.dependency_groups[0]?.id || '')
   }
 
   const addDomain = () => {
@@ -308,6 +420,54 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
       {notice && <p className="domain-notice" role="status">{notice}</p>}
       {error && <div className="error-banner" role="alert">{error}</div>}
     </section>
+
+    <div className="domain-editor-grid architecture-structure-grid">
+      <section className="panel domain-create">
+        <div className="panel-heading"><div><h2>Components</h2><p>Create or edit nodes in the draft architecture.</p></div><span className="small-chip">{draft.components.length} nodes</span></div>
+        <label>Selected component<select value={selectedComponent?.id || ''} onChange={(event) => setSelectedComponentId(event.target.value)}>{draft.components.map((component) => <option value={component.id} key={component.id}>{component.name || component.id}</option>)}</select></label>
+        {selectedComponent && <>
+          <label>Name<input value={selectedComponent.name || ''} maxLength={200} onChange={(event) => updateComponent(selectedComponent.id, { name: event.target.value || undefined })} /></label>
+          <div className="domain-component-row">
+            <label>Kind<input value={selectedComponent.kind} maxLength={64} onChange={(event) => updateComponent(selectedComponent.id, { kind: event.target.value as DraftComponent['kind'] })} /></label>
+            <label>Criticality<input value={selectedComponent.criticality || 'standard'} maxLength={32} onChange={(event) => updateComponent(selectedComponent.id, { criticality: event.target.value as DraftComponent['criticality'] })} /></label>
+            <label>Initial state<select value={selectedComponent.initial_state || 'HEALTHY'} onChange={(event) => updateComponent(selectedComponent.id, { initial_state: event.target.value as State })}><option value="HEALTHY">HEALTHY</option><option value="DEGRADED">DEGRADED</option><option value="UNAVAILABLE">UNAVAILABLE</option></select></label>
+          </div>
+          <button className="text-button danger-text" onClick={() => deleteComponent(selectedComponent.id)}><Trash2 size={13} /> Delete selected component</button>
+        </>}
+        <div className="domain-subform">
+          <strong>Add component</strong>
+          <label>Component ID<input value={newComponentId} maxLength={128} onChange={(event) => setNewComponentId(event.target.value)} placeholder="payment-worker" /></label>
+          <label>Name<input value={newComponentName} maxLength={200} onChange={(event) => setNewComponentName(event.target.value)} placeholder="Payment worker" /></label>
+          <div className="domain-component-row">
+            <label>Kind<input value={newComponentKind} maxLength={64} onChange={(event) => setNewComponentKind(event.target.value)} /></label>
+            <label>Criticality<input value={newComponentCriticality} maxLength={32} onChange={(event) => setNewComponentCriticality(event.target.value)} /></label>
+            <label>Initial state<select value={newComponentInitialState} onChange={(event) => setNewComponentInitialState(event.target.value as State)}><option value="HEALTHY">HEALTHY</option><option value="DEGRADED">DEGRADED</option><option value="UNAVAILABLE">UNAVAILABLE</option></select></label>
+          </div>
+          <button className="primary-button" disabled={!newComponentId.trim()} onClick={addComponent}><Plus size={14} /> Add component</button>
+        </div>
+      </section>
+
+      <section className="panel domain-membership">
+        <div className="panel-heading"><div><h2>Dependency groups</h2><p>Model consumer-to-provider rules with all, any or quorum semantics.</p></div><span className="small-chip">{draft.dependency_groups.length} groups</span></div>
+        <label>Selected group<select value={selectedGroup?.id || ''} onChange={(event) => setSelectedGroupId(event.target.value)}>{draft.dependency_groups.map((group) => <option key={group.id} value={group.id}>{group.id}</option>)}</select></label>
+        {selectedGroup && <>
+          <label>Consumer<select value={selectedGroup.consumer} onChange={(event) => updateDependencyGroup(selectedGroup.id, { consumer: event.target.value })}>{draft.components.map((component) => <option value={component.id} key={component.id}>{component.name || component.id}</option>)}</select></label>
+          <label>Providers (comma-separated IDs)<input value={selectedGroup.providers.join(', ')} onChange={(event) => updateDependencyGroup(selectedGroup.id, { providers: [...new Set(event.target.value.split(',').map((id) => id.trim()).filter(Boolean))] })} /></label>
+          <label>Policy<select value={selectedGroup.mode} onChange={(event) => updateDependencyGroup(selectedGroup.id, { mode: event.target.value as DraftGroup['mode'] })}><option value="all">all</option><option value="any">any</option><option value="quorum">quorum</option></select></label>
+          {selectedGroup.mode === 'quorum' && <label>Minimum available<input type="number" min={1} max={Math.max(1, selectedGroup.providers.length)} value={selectedGroup.min_available || 1} onChange={(event) => updateDependencyGroup(selectedGroup.id, { min_available: Number(event.target.value) })} /></label>}
+          <button className="text-button danger-text" onClick={() => deleteDependencyGroup(selectedGroup.id)}><Trash2 size={13} /> Delete selected group</button>
+        </>}
+        <div className="domain-subform">
+          <strong>Add dependency group</strong>
+          <label>Group ID<input value={newGroupId} maxLength={128} onChange={(event) => setNewGroupId(event.target.value)} placeholder="checkout-database" /></label>
+          <label>Consumer<select value={newGroupConsumer} onChange={(event) => setNewGroupConsumer(event.target.value)}>{draft.components.map((component) => <option value={component.id} key={component.id}>{component.name || component.id}</option>)}</select></label>
+          <label>Providers (comma-separated IDs)<input value={newGroupProviders} onChange={(event) => setNewGroupProviders(event.target.value)} placeholder="postgres-primary, postgres-replica" /></label>
+          <label>Policy<select value={newGroupMode} onChange={(event) => setNewGroupMode(event.target.value as 'all' | 'any' | 'quorum')}><option value="all">all</option><option value="any">any</option><option value="quorum">quorum</option></select></label>
+          {newGroupMode === 'quorum' && <label>Minimum available<input type="number" min={1} max={Math.max(1, newGroupProviders.split(',').filter(Boolean).length)} value={newGroupMinimum} onChange={(event) => setNewGroupMinimum(Number(event.target.value))} /></label>}
+          <button className="primary-button" disabled={!newGroupId.trim() || draft.components.length === 0} onClick={addDependencyGroup}><Plus size={14} /> Add group</button>
+        </div>
+      </section>
+    </div>
 
     <div className="domain-editor-grid">
       <section className="panel domain-create">
