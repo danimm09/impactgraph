@@ -53,6 +53,16 @@ impactgraph observe-prometheus --model architecture.yaml snapshot.prom \\
   --mapping prometheus-mapping.json --output observations.json
 \`\`\`
 
+
+Replay a saved observation report with a versioned scenario:
+
+```bash
+impactgraph simulate-observed --model architecture.yaml scenario.yaml \\
+  --observations observations.json --output observed-simulation.json
+```
+
+This applies only component states included in the report. Unknown component IDs are rejected; stale, ambiguous, unsupported and unmapped samples are absent from the valid `components` map and therefore leave the declared baseline unchanged.
+
 ## Use from the API
 
 \`POST /api/v1/observations/prometheus\` accepts:
