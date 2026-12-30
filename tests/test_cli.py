@@ -227,3 +227,54 @@ def test_compose_import_refuses_to_replace_output_without_force(tmp_path: Path):
     result = runner.invoke(app, ["import-compose", str(compose), "--output", str(output)])
     assert result.exit_code == 2
     assert output.read_text(encoding="utf-8") == "keep"
+
+
+
+def test_simulate_timeline_command_reports_recovery_durations(tmp_path: Path):
+    scenario_path = tmp_path / "timeline.yaml"
+    scenario_path.write_text(
+        """
+version: 1
+scenario:
+  id: cli-timeline
+duration_ms: 2000
+sample_interval_ms: 1000
+events:
+  - at_ms: 500
+    action: inject
+    target: payment-primary
+  - at_ms: 1500
+    action: recover
+    target: payment-primary
+""",
+        encoding="utf-8",
+    )
+    output = tmp_path / "report" / "timeline.json"
+    result = runner.invoke(app, [
+        "simulate-timeline", "--model", str(MODEL), str(scenario_path),
+        "--format", "json", "--output", str(output),
+    ])
+    assert result.exit_code == 0, result.stdout
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["duration_by_component_ms"]["purchase-capability"]["DEGRADED"] == 1000
+
+
+def test_simulate_timeline_rejects_recover_without_inject(tmp_path: Path):
+    scenario_path = tmp_path / "invalid.yaml"
+    scenario_path.write_text(
+        """
+version: 1
+scenario: {id: invalid}
+duration_ms: 1000
+events:
+  - at_ms: 500
+    action: recover
+    target: payment-primary
+""",
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, [
+        "simulate-timeline", "--model", str(MODEL), str(scenario_path),
+    ])
+    assert result.exit_code == 2
+    assert "no matching active fault" in result.stdout.lower()
