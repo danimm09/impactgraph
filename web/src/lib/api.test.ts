@@ -165,6 +165,22 @@ describe('API client', () => {
     })
   })
 
+  it('runs a Monte Carlo report for an architecture draft', async () => {
+    const architecture = { version: 1, components: [{ id: 'api' }], dependency_groups: [], failure_domains: [] }
+    const payload = {
+      horizon_hours: 1, sample_interval_minutes: 5, trials: 5, seed: 77,
+      profiles: [{ component_id: 'api', failure_rate_per_hour: 0, repair_time_hours: 1 }],
+    }
+    const report = { version: 1, seed: 77, system_availability: 1, system_availability_ci95: { lower: 1, upper: 1 }, summary: {}, components: {}, warnings: [] }
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(report), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(api.runMonteCarlo(architecture as never, payload)).resolves.toEqual(report)
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/v1/simulate/monte-carlo')
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ architecture, request: payload })
+  })
+
   it('propagates caller cancellation as AbortError', async () => {
     vi.stubGlobal('fetch', vi.fn((_url: RequestInfo | URL, init?: RequestInit) => new Promise((_resolve, reject) => {
       init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true })
