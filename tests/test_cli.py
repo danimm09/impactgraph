@@ -282,3 +282,32 @@ events:
 
 
 
+
+
+
+def test_observe_prometheus_command_writes_snapshot_report(tmp_path: Path):
+    snapshot = tmp_path / "metrics.prom"
+    snapshot.write_text(
+        'impactgraph_component_state{impactgraph_component_id="payment-primary"} 2 1700000000000\n',
+        encoding="utf-8",
+    )
+    output = tmp_path / "reports" / "observations.json"
+    result = runner.invoke(app, [
+        "observe-prometheus",
+        "--model", str(MODEL),
+        str(snapshot),
+        "--observed-at-ms", "1700000000000",
+        "--output", str(output),
+    ])
+    assert result.exit_code == 0, result.stdout
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["components"]["payment-primary"]["state"] == "UNAVAILABLE"
+    assert report["components_observed"] == 1
+
+
+def test_observe_prometheus_command_rejects_malformed_snapshot(tmp_path: Path):
+    snapshot = tmp_path / "bad.prom"
+    snapshot.write_text('up{impactgraph_component_id="api"} NaN\n', encoding="utf-8")
+    result = runner.invoke(app, ["observe-prometheus", "--model", str(MODEL), str(snapshot)])
+    assert result.exit_code == 2
+    assert "Prometheus snapshot import failed" in result.stdout
