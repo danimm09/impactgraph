@@ -12,7 +12,7 @@
 
 A local-first architecture resilience engine with deterministic static failure simulation, causal traces, resilience contracts, and architecture diff analysis.
 
-[Quick start](#quick-start) · [Importers](docs/importers.md) · [API compatibility](docs/api-compatibility.md) · [Configuration](docs/configuration.md) · [Algorithms](docs/algorithms.md) · [Architecture](docs/architecture.md) · [GitHub Actions](docs/github-actions.md) · [Roadmap](ROADMAP.md)
+[Quick start](#quick-start) · [Importers](docs/importers.md) · [Observability](docs/observability.md) · [API compatibility](docs/api-compatibility.md) · [Configuration](docs/configuration.md) · [Algorithms](docs/algorithms.md) · [Architecture](docs/architecture.md) · [GitHub Actions](docs/github-actions.md) · [Roadmap](ROADMAP.md)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
@@ -63,7 +63,6 @@ It helps answer questions such as:
 - Timeline Lab supports multiple fault/recovery windows, local scenario save/load, JSON import/export, bounded browser-local run history, replay, and state-duration comparisons.
 - Architecture draft editor supports component create/edit/delete, dependency-group create/edit/delete with all/any/quorum policies, failure-domain hierarchies, cycle-safe parent edits, component membership, local persistence, JSON import/export, and direct draft analysis/simulation without mutating the server's startup model.
 - Draft analysis and simulation endpoints accept a client-supplied architecture under the same API limits; bounded eight-entry LRU caches reuse analyses and simulation indexes by canonical model content.
-- Read-only Prometheus text snapshot ingestion maps explicitly configured component-state or binary `up` metrics, reports stale/ambiguous/unmapped samples, and can seed what-if simulations with observed states.
 - Packaged e-commerce example and JSON schemas.
 - Per-analysis immutable graph indexes, optimized path reconstruction, and large-graph benchmark tooling.
 - Minimal component cut-set enumeration with inclusion-minimal pruning, explicit scenario budgets, and structural failure-importance signals.
@@ -279,6 +278,8 @@ Open <http://localhost:5173>. The API listens on loopback by default. Binding be
 | `impactgraph check --model MODEL --policies FILE --scenarios DIR [--sarif-output FILE]` | Run resilience contracts and optionally export SARIF 2.1.0. |
 | `impactgraph graph --model MODEL` | Export a Mermaid architecture graph. |
 | `impactgraph cut-sets --model MODEL [--max-order N] [--max-scenarios N]` | Find bounded minimal component-failure sets for critical capabilities. |
+| `impactgraph observe-prometheus --model MODEL SNAPSHOT` | Import a bounded Prometheus text snapshot into a JSON observation report. |
+| `impactgraph simulate-observed --model MODEL SCENARIO --observations REPORT` | Replay mapped observation states as a simulation baseline. |
 | `impactgraph serve --model MODEL` | Start the local API; remote bind requires a bearer token. |
 
 Use `--format json`, `--format markdown`, or `--format html` on compatible commands. Add `--output FILE` to write a report.
