@@ -245,3 +245,35 @@ def test_api_model_analysis_enforces_the_same_architecture_limits():
     }
     response = client.post("/api/v1/analysis/model", json=oversized)
     assert response.status_code == 413
+
+
+
+def test_api_reuses_bounded_caches_for_identical_draft_architectures():
+    from impactgraph_resilience import api as api_module
+
+    api_module._cached_draft_analysis.cache_clear()
+    api_module._cached_draft_simulation_engine.cache_clear()
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+    draft = {
+        "version": 1,
+        "system": {"id": "cache-test"},
+        "components": [{"id": "api", "criticality": "critical"}],
+        "dependency_groups": [],
+        "failure_domains": [],
+    }
+
+    first = client.post("/api/v1/analysis/model", json=draft)
+    second = client.post("/api/v1/analysis/model", json=draft)
+    assert first.status_code == second.status_code == 200
+    assert api_module._cached_draft_analysis.cache_info().hits == 1
+    assert api_module._cached_draft_analysis.cache_info().maxsize == 8
+
+    request = {
+        "architecture": draft,
+        "scenario": {"scenario": {"id": "cache-sim"}, "faults": [{"target": "api"}]},
+    }
+    first = client.post("/api/v1/simulate/model", json=request)
+    second = client.post("/api/v1/simulate/model", json=request)
+    assert first.status_code == second.status_code == 200
+    assert api_module._cached_draft_simulation_engine.cache_info().hits == 1
+    assert api_module._cached_draft_simulation_engine.cache_info().maxsize == 8
