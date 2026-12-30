@@ -277,3 +277,64 @@ def test_api_reuses_bounded_caches_for_identical_draft_architectures():
     assert first.status_code == second.status_code == 200
     assert api_module._cached_draft_simulation_engine.cache_info().hits == 1
     assert api_module._cached_draft_simulation_engine.cache_info().maxsize == 8
+
+
+
+def test_api_imports_prometheus_snapshot_and_uses_observed_state_in_draft_simulation():
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+    architecture = {
+        "version": 1,
+        "components": [
+            {"id": "api", "criticality": "critical"},
+            {"id": "database", "kind": "database"},
+        ],
+        "dependency_groups": [{
+            "id": "api-database", "consumer": "api",
+            "providers": ["database"], "mode": "all",
+        }],
+        "failure_domains": [],
+    }
+    snapshot = client.post("/api/v1/observations/prometheus", json={
+        "architecture": architecture,
+        "exposition": 'impactgraph_component_state{impactgraph_component_id="database"} 2 1700000000000',
+        "observed_at_ms": 1_700_000_000_000,
+    })
+    assert snapshot.status_code == 200, snapshot.text
+    report = snapshot.json()
+    assert report["components_observed"] == 1
+    assert report["components"]["database"]["state"] == "UNAVAILABLE"
+
+    simulation = client.post("/api/v1/simulate/model", json={
+        "architecture": architecture,
+        "scenario": {"scenario": {"id": "observed-baseline"}, "faults": []},
+        "observed_states": {"database": "UNAVAILABLE"},
+    })
+    assert simulation.status_code == 200, simulation.text
+    result = simulation.json()
+    assert result["states"]["api"] == "UNAVAILABLE"
+    assert any(
+        "observation:component:database" in event["root_fault_ids"]
+        for event in result["trace"] if event["component"] == "api"
+    )
+
+
+def test_api_prometheus_observation_rejects_bad_snapshot_and_obeys_architecture_limits():
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+    architecture = {
+        "version": 1,
+        "components": [{"id": "api"}],
+        "dependency_groups": [],
+        "failure_domains": [],
+    }
+    malformed = client.post("/api/v1/observations/prometheus", json={
+        "architecture": architecture,
+        "exposition": 'up{impactgraph_component_id="api"} NaN',
+        "observed_at_ms": 1000,
+    })
+    assert malformed.status_code == 400
+    extra = client.post("/api/v1/observations/prometheus", json={
+        "architecture": architecture,
+        "exposition": "up 1",
+        "unexpected": True,
+    })
+    assert extra.status_code == 422
