@@ -103,6 +103,8 @@ def inspect_terraform(path: str | Path) -> tuple[Architecture, dict[str, Any]]:
             source.read_text(encoding="utf-8"),
             object_pairs_hook=_unique_object,
         )
+    except ModelLoadError:
+        raise
     except UnicodeDecodeError as exc:
         raise ModelLoadError(f"Terraform JSON {source} must be UTF-8 encoded") from exc
     except json.JSONDecodeError as exc:
