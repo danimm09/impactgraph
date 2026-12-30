@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 
 from impactgraph_resilience.models import Architecture, PolicyFile, Scenario
-from impactgraph_resilience.temporal import TemporalScenario
 from impactgraph_resilience.observability import PrometheusObservationMapping
 from impactgraph_resilience.reliability import MonteCarloRequest
+from impactgraph_resilience.temporal import TemporalScenario
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIR = ROOT / "schemas"
