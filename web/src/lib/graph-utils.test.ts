@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { componentMatchesFilters, dependencyGroupLabel, dependencyGroupVisible, graphLayoutProfile, groupSemantics, shortestDeclaredDependencyPath } from './graph-utils'
-import type { Component, DependencyGroup } from '../types'
+import type { Architecture, Component, DependencyGroup } from '../types'
 
 const component: Component = {
   id: 'payment-api', name: 'Payment API', kind: 'service', criticality: 'critical',
@@ -52,18 +52,19 @@ describe('graph semantics helpers', () => {
 
 
 describe('shortestDeclaredDependencyPath', () => {
-  const architecture = {
-    version: 1 as const,
+  const architecture: Architecture = {
+    version: 1,
+    system: { id: 'graph-test' },
     components: [
-      { id: 'api', kind: 'service' as const },
-      { id: 'gateway', kind: 'gateway' as const },
-      { id: 'database', kind: 'database' as const },
-      { id: 'cache', kind: 'cache' as const },
-      { id: 'isolated', kind: 'service' as const },
+      { id: 'api', kind: 'service', criticality: 'critical', failure_domains: [], initial_state: 'HEALTHY', tags: [] },
+      { id: 'gateway', kind: 'gateway', criticality: 'high', failure_domains: [], initial_state: 'HEALTHY', tags: [] },
+      { id: 'database', kind: 'database', criticality: 'high', failure_domains: [], initial_state: 'HEALTHY', tags: [] },
+      { id: 'cache', kind: 'cache', criticality: 'medium', failure_domains: [], initial_state: 'HEALTHY', tags: [] },
+      { id: 'isolated', kind: 'service', criticality: 'low', failure_domains: [], initial_state: 'HEALTHY', tags: [] },
     ],
     dependency_groups: [
-      { id: 'api-gateway', consumer: 'api', providers: ['gateway'], mode: 'all' as const },
-      { id: 'gateway-db', consumer: 'gateway', providers: ['database', 'cache'], mode: 'any' as const },
+      { id: 'api-gateway', consumer: 'api', providers: ['gateway'], mode: 'all' },
+      { id: 'gateway-db', consumer: 'gateway', providers: ['database', 'cache'], mode: 'any' },
     ],
     failure_domains: [],
   }
