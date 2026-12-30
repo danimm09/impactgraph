@@ -47,7 +47,7 @@ The supported policy set is not globally monotonic. A consumer can be `DEGRADED`
 
 Each trace item has a stable event identifier, component, previous/final state, contributing dependency group, providers, applied policy, cause-event references, and root-fault identifiers. Root causes from initial component states are labeled `initial:<component>`; injected faults use `fault:<target_type>:<target>`.
 
-Trace entries represent causal contributions, not only state transitions. A group can therefore be recorded even when another group already caused an equally severe state. This preserves multiple explanations for the same final component state.
+Trace entries represent group contributions, not only state transitions. A group can therefore be recorded even when another group already caused an equally severe state. Weaker group contributions remain visible locally but are not propagated as causes of a component state they did not worsen. Declared non-healthy initial states are retained as root causes; an observed state replaces the declared baseline for that component. A directly injected fault becomes a root only when it worsens the component's current state. This preserves multiple independent explanations without attributing an unchanged or weaker state to an ineffective fault.
 
 ## Failure-domain analysis
 

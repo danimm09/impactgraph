@@ -158,7 +158,7 @@ def test_monte_carlo_requires_two_or_more_trials_for_interval_estimation():
         request(trials=1)
 
 
-def test_monte_carlo_weights_a_partial_final_interval_by_elapsed_time(monkeypatch):
+def test_monte_carlo_transitions_at_sample_boundaries_and_weights_partial_intervals(monkeypatch):
     class AlwaysZeroRandom:
         def __init__(self, seed):
             pass
@@ -180,9 +180,10 @@ def test_monte_carlo_weights_a_partial_final_interval_by_elapsed_time(monkeypatc
         system_component_ids=["api"],
     ))
 
-    # The component is unavailable for the first 60 minutes and healthy for
-    # the final 30 minutes. Availability must therefore be 30/90, not 1/2.
-    assert report.system_availability == pytest.approx(1 / 3)
-    assert report.components["api"].mean == pytest.approx(1 / 3)
-    assert report.components["api"].unavailable_fraction == pytest.approx(2 / 3)
+    # The initial healthy state applies for the first 60 minutes. The
+    # failure occurs at that interval boundary, so the component is unavailable
+    # only during the final 30 minutes: availability is 60/90, not 2/2 samples.
+    assert report.system_availability == pytest.approx(2 / 3)
+    assert report.components["api"].mean == pytest.approx(2 / 3)
+    assert report.components["api"].unavailable_fraction == pytest.approx(1 / 3)
     assert report.components["api"].degraded_fraction == pytest.approx(0.0)

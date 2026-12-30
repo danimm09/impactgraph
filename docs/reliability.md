@@ -16,7 +16,7 @@ At each sample interval, a healthy component can fail with probability:
 P(\mathrm{failure\ in\ }\Delta t)=1-e^{-\lambda\Delta t}
 \]
 
-When the requested horizon is not an exact multiple of the sample interval, the final partial interval is weighted by its actual duration in the time-availability results. State changes are still evaluated at discrete sample boundaries, so events between boundaries are approximated.
+The state present at the beginning of an interval is propagated and counted for that interval. Failure/repair transitions are applied at its end and determine the state at the next sample boundary. When the horizon is not an exact multiple of the sample interval, the final partial interval is weighted by its actual duration; no transition beyond the requested horizon is counted.
 
 An unavailable component can recover with probability:
 

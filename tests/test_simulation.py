@@ -128,4 +128,118 @@ def test_unknown_dependency_edge_fault_is_rejected():
         raise AssertionError("Expected an unknown edge fault to fail")
 
 
+def test_redundant_direct_fault_does_not_replace_the_initial_root_cause():
+    architecture = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {"id": "consumer"},
+            {"id": "provider", "initial_state": "UNAVAILABLE"},
+        ],
+        "dependency_groups": [{
+            "id": "consumer-provider",
+            "consumer": "consumer",
+            "providers": ["provider"],
+            "mode": "all",
+        }],
+    })
+    scenario_model = Scenario.model_validate({
+        "scenario": {"id": "redundant-provider-outage"},
+        "faults": [{"target": "provider", "state": "UNAVAILABLE"}],
+    })
+
+    result = SimulationEngine(architecture).run(scenario_model)
+
+    consumer_event = next(event for event in result.trace if event.component == "consumer")
+    assert consumer_event.root_fault_ids == ("initial:provider",)
+    assert not any(
+        event.component == "provider" and event.policy == "injected"
+        for event in result.trace
+    )
+
+
+def test_weaker_dependency_contribution_is_not_propagated_as_a_downstream_cause():
+    architecture = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {"id": "api"},
+            {"id": "backend"},
+            {"id": "primary", "initial_state": "UNAVAILABLE"},
+            {"id": "secondary", "initial_state": "DEGRADED"},
+        ],
+        "dependency_groups": [
+            {
+                "id": "a-primary-unavailable",
+                "consumer": "backend",
+                "providers": ["primary"],
+                "mode": "all",
+            },
+            {
+                "id": "b-secondary-degraded",
+                "consumer": "backend",
+                "providers": ["secondary"],
+                "mode": "all",
+            },
+            {
+                "id": "c-api-backend",
+                "consumer": "api",
+                "providers": ["backend"],
+                "mode": "all",
+            },
+        ],
+    })
+    scenario_model = Scenario.model_validate({"scenario": {"id": "weaker-secondary-contribution"}})
+
+    result = SimulationEngine(architecture).run(scenario_model)
+
+    primary_event = next(
+        event for event in result.trace
+        if event.dependency_group == "a-primary-unavailable"
+    )
+    secondary_event = next(
+        event for event in result.trace
+        if event.dependency_group == "b-secondary-degraded"
+    )
+    api_event = next(event for event in result.trace if event.component == "api")
+    assert secondary_event.new_state == "UNAVAILABLE"  # Trace keeps the local contribution visible.
+    assert secondary_event.contribution_state == "DEGRADED"
+    assert api_event.root_fault_ids == ("initial:primary",)
+    assert api_event.cause_event_ids == (primary_event.event_id,)
+    assert secondary_event.event_id not in api_event.cause_event_ids
+
+
+def test_initial_component_state_remains_a_root_alongside_dependency_faults():
+    architecture = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {"id": "front"},
+            {"id": "api", "initial_state": "UNAVAILABLE"},
+            {"id": "database"},
+        ],
+        "dependency_groups": [
+            {
+                "id": "api-database",
+                "consumer": "api",
+                "providers": ["database"],
+                "mode": "all",
+            },
+            {
+                "id": "front-api",
+                "consumer": "front",
+                "providers": ["api"],
+                "mode": "all",
+            },
+        ],
+    })
+    scenario_model = Scenario.model_validate({
+        "scenario": {"id": "database-outage"},
+        "faults": [{"target": "database", "state": "UNAVAILABLE"}],
+    })
+
+    result = SimulationEngine(architecture).run(scenario_model)
+
+    front_event = next(event for event in result.trace if event.component == "front")
+    assert set(front_event.root_fault_ids) == {
+        "initial:api",
+        "fault:component:database",
+    }
 

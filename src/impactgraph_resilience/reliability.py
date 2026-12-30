@@ -190,22 +190,9 @@ def run_monte_carlo(
         for sample_index in range(samples_per_trial):
             elapsed_hours = sample_index * interval_hours
             delta_hours = min(interval_hours, request.horizon_hours - elapsed_hours)
-            for component_id, profile in profiles.items():
-                current = raw_states[component_id]
-                failure_probability = -math.expm1(-profile.failure_rate_per_hour * delta_hours)
-                repair_probability = -math.expm1(-delta_hours / profile.repair_time_hours)
-                if current == State.UNAVAILABLE:
-                    if rng.random() < repair_probability:
-                        raw_states[component_id] = State.HEALTHY
-                elif current == State.DEGRADED:
-                    draw = rng.random()
-                    if draw < repair_probability:
-                        raw_states[component_id] = State.HEALTHY
-                    elif draw < repair_probability + (1 - repair_probability) * failure_probability:
-                        raw_states[component_id] = State.UNAVAILABLE
-                elif rng.random() < failure_probability:
-                    raw_states[component_id] = State.UNAVAILABLE
 
+            # The current state applies throughout this interval. Propagate and
+            # account for it before applying transitions at the interval end.
             result = engine.run(empty_scenario, initial_states=raw_states)
             propagated_states = {
                 component_id: State(state)
@@ -220,6 +207,25 @@ def run_monte_carlo(
                     degraded_hours[component_id] += delta_hours
             if all(propagated_states[component_id] != State.UNAVAILABLE for component_id in system_ids):
                 system_available_hours += delta_hours
+
+            # A transition at the end of this interval determines the next
+            # sample's starting state. No transition after the horizon is used.
+            if sample_index + 1 < samples_per_trial:
+                for component_id, profile in profiles.items():
+                    current = raw_states[component_id]
+                    failure_probability = -math.expm1(-profile.failure_rate_per_hour * delta_hours)
+                    repair_probability = -math.expm1(-delta_hours / profile.repair_time_hours)
+                    if current == State.UNAVAILABLE:
+                        if rng.random() < repair_probability:
+                            raw_states[component_id] = State.HEALTHY
+                    elif current == State.DEGRADED:
+                        draw = rng.random()
+                        if draw < repair_probability:
+                            raw_states[component_id] = State.HEALTHY
+                        elif draw < repair_probability + (1 - repair_probability) * failure_probability:
+                            raw_states[component_id] = State.UNAVAILABLE
+                    elif rng.random() < failure_probability:
+                        raw_states[component_id] = State.UNAVAILABLE
 
         system_trial_availability.append(
             min(1.0, system_available_hours / request.horizon_hours)

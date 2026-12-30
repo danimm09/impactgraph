@@ -13,7 +13,7 @@ from typing import Any
 
 from .graph import topological_providers_first
 from .indexing import ArchitectureIndex
-from .models import Architecture, DependencyGroup, Scenario, State, worse_state
+from .models import STATE_RANK, Architecture, DependencyGroup, Scenario, State, worse_state
 
 
 @dataclass(frozen=True)
@@ -231,6 +231,14 @@ class SimulationEngine:
         injected: list[str] = []
         event_ids_by_component: dict[str, list[str]] = {key: [] for key in self.components}
         roots_by_component: dict[str, set[str]] = {key: set() for key in self.components}
+        for component_id, state in states.items():
+            if state != State.HEALTHY:
+                root_id = (
+                    f"observation:component:{component_id}"
+                    if component_id in observed_states
+                    else f"initial:{component_id}"
+                )
+                roots_by_component[component_id].add(root_id)
         sequence = 0
 
         def next_event_id() -> str:
@@ -275,8 +283,8 @@ class SimulationEngine:
             for target in targets:
                 old = states[target]
                 new = worse_state(old, State(fault.state))
-                roots_by_component[target].add(root_id)
                 if new != old:
+                    roots_by_component[target].add(root_id)
                     event_id = next_event_id()
                     trace.append(PropagationEvent(
                         event_id=event_id,
@@ -340,8 +348,12 @@ class SimulationEngine:
                         root_fault_ids=tuple(root_faults),
                         contribution_state=contribution.name,
                     ))
-                    event_ids_by_component[component_id].append(event_id)
-                    roots_by_component[component_id].update(root_faults)
+                    # Keep weaker contributions visible in this component's
+                    # trace, but do not claim they caused its already-worse
+                    # state or propagate them as causes to downstream nodes.
+                    if STATE_RANK[contribution] >= STATE_RANK[current]:
+                        event_ids_by_component[component_id].append(event_id)
+                        roots_by_component[component_id].update(root_faults)
                 current = candidate
             states[component_id] = current
 
