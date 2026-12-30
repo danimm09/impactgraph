@@ -15,7 +15,7 @@ const quorum: DependencyGroup = {
 describe('graph semantics helpers', () => {
   it('labels quorum relationships with their actual threshold', () => {
     expect(dependencyGroupLabel(quorum)).toBe('QUORUM 2/3')
-    expect(groupSemantics(quorum)).toBe('At least 2 of 3 providers must remain available. If the threshold is not met, the consumer is marked unavailable.')
+    expect(groupSemantics(quorum)).toBe('At least 2 of 3 providers must remain available. If the required threshold is not met, the consumer is marked unavailable.')
   })
 
   it('explains all, any and optional policies without conflating them', () => {
