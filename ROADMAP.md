@@ -33,10 +33,11 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 - [ ] Scenario editor with save/export flow in the web UI.
 - [ ] Local simulation history and comparison of saved runs.
 - [ ] Graph clustering, minimap, path highlighting, and large-graph viewport controls.
-- [ ] Failure-domain hierarchy editor and edge-failure injection.
+- [ ] Failure-domain hierarchy editor in the web workbench (CLI/API timeline engine supports explicit dependency-edge faults).
 - [ ] Incremental analysis cache keyed by architecture/scenario hashes.
 - [ ] Runtime observation adapters with bounded time-window evidence.
-- [ ] Discrete-event simulation for recovery, latency, retries, circuit breakers, capacity, and queues.
+- [x] Bounded deterministic discrete-event fault/recovery timeline with dependency-edge injection, event-boundary sampling, and exact state dwell-time accounting.
+- [ ] Extend the temporal engine with retry and circuit-breaker policies, latency/throughput/capacity models, and queue dynamics.
 - [ ] Reproducible user-supplied Monte Carlo distributions without universal probability claims.
 - [ ] Stable public API and compatibility policy.
 - [ ] Complete cross-platform CI validation on Ubuntu, Windows, and macOS with Python 3.11–3.13 (macOS 3.13 is still queued on the current candidate); an independent semantics/security review also remains required for v1.0.
