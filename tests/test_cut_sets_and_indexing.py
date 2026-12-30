@@ -108,9 +108,11 @@ def test_api_enforces_request_body_limit():
 
 
 def test_cli_cut_set_command_emits_machine_readable_json():
-    from typer.testing import CliRunner
-    from impactgraph_resilience.cli import app
     import json
+
+    from typer.testing import CliRunner
+
+    from impactgraph_resilience.cli import app
 
     runner = CliRunner()
     response = runner.invoke(app, [
@@ -245,6 +247,7 @@ def test_cut_set_budget_validation_rejects_non_positive_values():
 
 def test_compose_import_rejects_invalid_top_level_maps_and_replica_values(tmp_path):
     import pytest
+
     from impactgraph_resilience.importers import import_docker_compose
     from impactgraph_resilience.loader import ModelLoadError
 
@@ -261,6 +264,7 @@ def test_compose_import_rejects_invalid_top_level_maps_and_replica_values(tmp_pa
 
 def test_cli_remote_bind_rejects_short_token_before_starting_server(monkeypatch):
     from typer.testing import CliRunner
+
     from impactgraph_resilience.cli import app
 
     monkeypatch.setenv("IMPACTGRAPH_API_TOKEN", "short")
