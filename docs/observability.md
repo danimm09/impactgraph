@@ -8,14 +8,14 @@ The reader accepts Prometheus text sample lines and comments. The default mappin
 
 | Metric | Component label | Meaning |
 |---|---|---|
-| \`impactgraph_component_state\` | \`impactgraph_component_id\` | \`0=HEALTHY\`, \`1=DEGRADED\`, \`2=UNAVAILABLE\` |
-| \`up\` | \`impactgraph_component_id\` | \`0=UNAVAILABLE\`, \`1=HEALTHY\` |
+| `impactgraph_component_state` | `impactgraph_component_id` | `0=HEALTHY`, `1=DEGRADED`, `2=UNAVAILABLE` |
+| `up` | `impactgraph_component_id` | `0=UNAVAILABLE`, `1=HEALTHY` |
 
-The explicit component-state metric takes precedence over \`up\` for a component. Other metrics, including CPU, memory, latency, request rate and error rate, are ignored. They do not have a universal health interpretation.
+The explicit component-state metric takes precedence over `up` for a component. Other metrics, including CPU, memory, latency, request rate and error rate, are ignored. They do not have a universal health interpretation.
 
 The mapping can be customized in the API or with a JSON mapping file for the CLI:
 
-\`\`\`json
+```json
 {
   "component_label": "service",
   "state_metric_name": "service_health_state",
@@ -27,7 +27,7 @@ The mapping can be customized in the API or with a JSON mapping file for the CLI
     "2": "UNAVAILABLE"
   }
 }
-\`\`\`
+```
 
 ## Freshness and ambiguity rules
 
@@ -45,13 +45,13 @@ Input is bounded to 4 MiB, 50,000 samples, 65,536 bytes per line, 32 labels per 
 
 ## Use from the CLI
 
-\`\`\`bash
+```bash
 impactgraph observe-prometheus --model architecture.yaml snapshot.prom \\
   --observed-at-ms 1700000000000 --output observations.json
 
 impactgraph observe-prometheus --model architecture.yaml snapshot.prom \\
   --mapping prometheus-mapping.json --output observations.json
-\`\`\`
+```
 
 
 Replay a saved observation report with a versioned scenario:
@@ -65,9 +65,9 @@ This applies only component states included in the report. Unknown component IDs
 
 ## Use from the API
 
-\`POST /api/v1/observations/prometheus\` accepts:
+`POST /api/v1/observations/prometheus` accepts:
 
-\`\`\`json
+```json
 {
   "architecture": { "version": 1, "components": [], "dependency_groups": [], "failure_domains": [] },
   "exposition": "impactgraph_component_state{impactgraph_component_id=\"database\"} 2",
@@ -84,15 +84,15 @@ This applies only component states included in the report. Unknown component IDs
     }
   }
 }
-\`\`\`
+```
 
 The resulting report lists valid component observations and stale, ambiguous, unsupported and unmapped samples.
 
 ## Feed observations into simulation
 
-\`POST /api/v1/simulate/model\` accepts an optional \`observed_states\` object keyed by component ID:
+`POST /api/v1/simulate/model` accepts an optional `observed_states` object keyed by component ID:
 
-\`\`\`json
+```json
 {
   "architecture": { "version": 1, "components": [], "dependency_groups": [], "failure_domains": [] },
   "scenario": { "scenario": { "id": "observed-baseline" }, "faults": [] },
@@ -100,9 +100,9 @@ The resulting report lists valid component observations and stale, ambiguous, un
     "database": "UNAVAILABLE"
   }
 }
-\`\`\`
+```
 
-Observed states replace the declared initial state only for components present in this explicit map. A propagated trace records an \`observed_baseline\` event and root identifier such as \`observation:component:database\`. Observations are input evidence for a what-if simulation; they do not prove causation and do not mutate a running system.
+Observed states replace the declared initial state only for components present in this explicit map. A propagated trace records an `observed_baseline` event and root identifier such as `observation:component:database`. Observations are input evidence for a what-if simulation; they do not prove causation and do not mutate a running system.
 
 The workbench can paste or load a Prometheus text file, review the mapped states, and use them as the baseline for a local draft-model outage simulation.
 
