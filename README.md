@@ -12,7 +12,7 @@
 
 A local-first architecture resilience engine with deterministic static failure simulation, causal traces, resilience contracts, and architecture diff analysis.
 
-[Quick start](#quick-start) · [Importers](docs/importers.md) · [Observability](docs/observability.md) · [API compatibility](docs/api-compatibility.md) · [Configuration](docs/configuration.md) · [Algorithms](docs/algorithms.md) · [Architecture](docs/architecture.md) · [GitHub Actions](docs/github-actions.md) · [Roadmap](ROADMAP.md)
+[Quick start](#quick-start) · [Importers](docs/importers.md) · [Observability](docs/observability.md) · [API compatibility](docs/api-compatibility.md) · [Reliability estimates](docs/reliability.md) · [Configuration](docs/configuration.md) · [Algorithms](docs/algorithms.md) · [Architecture](docs/architecture.md) · [GitHub Actions](docs/github-actions.md) · [Roadmap](ROADMAP.md)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
@@ -280,6 +280,7 @@ Open <http://localhost:5173>. The API listens on loopback by default. Binding be
 | `impactgraph cut-sets --model MODEL [--max-order N] [--max-scenarios N]` | Find bounded minimal component-failure sets for critical capabilities. |
 | `impactgraph observe-prometheus --model MODEL SNAPSHOT` | Import a bounded Prometheus text snapshot into a JSON observation report. |
 | `impactgraph simulate-observed --model MODEL SCENARIO --observations REPORT` | Replay mapped observation states as a simulation baseline. |
+| `impactgraph monte-carlo --model MODEL REQUEST.json [--format json|markdown]` | Estimate availability under explicit, seeded failure/repair assumptions. |
 | `impactgraph serve --model MODEL` | Start the local API; remote bind requires a bearer token. |
 
 Use `--format json`, `--format markdown`, or `--format html` on compatible commands. Add `--output FILE` to write a report.
@@ -342,7 +343,7 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting guidance and [THREAT_
 - No live production discovery, scraping, or polling. Prometheus telemetry is accepted only as a user-supplied bounded text snapshot.
 - No real chaos experiments or infrastructure mutation.
 - Temporal simulation is currently discrete, deterministic fault/recovery scheduling; it does not model retries, circuit-breaker timing, latency, throughput, capacity, or queue dynamics.
-- No Monte Carlo probability claims.
+- Monte Carlo results are conditional estimates under the explicit exponential failure/repair profiles and sampling interval supplied by the user. They are not empirical forecasts, SLOs, or universal probability claims; common-cause/failure-domain correlation is not modeled.
 - Infrastructure import is static and review-oriented: no cluster/cloud API discovery, raw Terraform HCL parsing, apply operations, runtime dependency proof, or automatic failure-domain inference.
 - Minimal cut sets are bounded to component-level outages, critical capabilities, a configured maximum order, a hard simulation budget, and a hard candidate-combination budget; failure-domain combinations are analyzed separately.
 - Architecture diff compares common single-component faults and common critical capabilities; it is not a full equivalence or multi-fault proof.
