@@ -221,16 +221,18 @@ def run_monte_carlo(
             if all(propagated_states[component_id] != State.UNAVAILABLE for component_id in system_ids):
                 system_available_hours += delta_hours
 
-        system_trial_availability.append(system_available_hours / request.horizon_hours)
+        system_trial_availability.append(
+            min(1.0, system_available_hours / request.horizon_hours)
+        )
         for component_id in component_ids:
             component_trial_availability[component_id].append(
-                available_hours[component_id] / request.horizon_hours
+                min(1.0, available_hours[component_id] / request.horizon_hours)
             )
             component_trial_degraded[component_id].append(
-                degraded_hours[component_id] / request.horizon_hours
+                min(1.0, degraded_hours[component_id] / request.horizon_hours)
             )
             component_trial_unavailable[component_id].append(
-                unavailable_hours[component_id] / request.horizon_hours
+                min(1.0, unavailable_hours[component_id] / request.horizon_hours)
             )
 
     component_results = {
