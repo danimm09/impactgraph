@@ -386,7 +386,9 @@ def test_observe_prometheus_command_rejects_duplicate_mapping_keys(tmp_path: Pat
 
 def test_simulate_observed_command_rejects_duplicate_report_keys(tmp_path: Path):
     scenario_path = tmp_path / "scenario.yaml"
-    scenario_path.write_text("scenario: {id: duplicate}\\nfaults: []\\n", encoding="utf-8")
+    scenario_path.write_text(
+        "scenario: {id: duplicate}\nfaults: []\n", encoding="utf-8"
+    )
     observation_path = tmp_path / "observations.json"
     observation_path.write_text(
         '{"components":{},"components":{"payment-primary":{"state":"UNAVAILABLE"}}}',
