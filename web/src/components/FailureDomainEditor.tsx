@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Download, FileUp, Network, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { api } from '../lib/api'
-import type { Analysis, Architecture, FailureDomain, PrometheusObservationReport, SimulationResult, State } from '../types'
+import type { Analysis, Architecture, ComponentReliabilityProfile, FailureDomain, MonteCarloReport, PrometheusObservationReport, SimulationResult, State } from '../types'
 
 const STORAGE_KEY = 'impactgraph-architecture-draft-v1'
 const domainKinds: FailureDomain['kind'][] = ['provider', 'region', 'zone', 'cluster', 'host', 'storage', 'network', 'custom']
@@ -90,6 +90,17 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
   const [stateMetric, setStateMetric] = useState('impactgraph_component_state')
   const [availabilityMetric, setAvailabilityMetric] = useState('up')
   const [staleAfterMs, setStaleAfterMs] = useState(300_000)
+  const [mcHorizonHours, setMcHorizonHours] = useState(24)
+  const [mcSampleInterval, setMcSampleInterval] = useState(5)
+  const [mcTrials, setMcTrials] = useState(100)
+  const [mcSeed, setMcSeed] = useState(1)
+  const [mcProfileComponent, setMcProfileComponent] = useState(draft.components[0]?.id || '')
+  const [mcFailureRate, setMcFailureRate] = useState(0.1)
+  const [mcRepairHours, setMcRepairHours] = useState(1)
+  const [mcProfiles, setMcProfiles] = useState<ComponentReliabilityProfile[]>([])
+  const [mcSystemComponents, setMcSystemComponents] = useState('')
+  const [mcReport, setMcReport] = useState<MonteCarloReport | null>(null)
+  const [mcBusy, setMcBusy] = useState(false)
 
   const domains = draft.failure_domains || []
   const selectedDomain = domains.find((domain) => domain.id === selectedDomainId) || domains[0]
@@ -109,6 +120,8 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
     setAnalysis(null)
     setSimulation(null)
     setObservations(null)
+    setMcReport(null)
+    setMcProfiles((current) => current.filter((profile) => next.components.some((component) => component.id === profile.component_id)))
     setError(null)
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
@@ -303,6 +316,56 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
       setError(err instanceof Error ? err.message : 'Could not import architecture JSON.')
     } finally {
       input.value = ''
+    }
+  }
+
+  const addMonteCarloProfile = () => {
+    if (!mcProfileComponent || !draft.components.some((component) => component.id === mcProfileComponent)) {
+      setError('Choose an existing component for the reliability profile.')
+      return
+    }
+    if (!Number.isFinite(mcFailureRate) || mcFailureRate < 0 || !Number.isFinite(mcRepairHours) || mcRepairHours <= 0) {
+      setError('Failure rate must be non-negative and repair time must be greater than zero.')
+      return
+    }
+    if (mcProfiles.some((profile) => profile.component_id === mcProfileComponent)) {
+      setError('A reliability profile already exists for this component.')
+      return
+    }
+    setMcProfiles((current) => [...current, {
+      component_id: mcProfileComponent,
+      failure_rate_per_hour: mcFailureRate,
+      repair_time_hours: mcRepairHours,
+    }].sort((a, b) => a.component_id.localeCompare(b.component_id)))
+    setMcReport(null)
+    setError(null)
+  }
+
+  const updateMonteCarloProfile = (componentId: string, patch: Partial<ComponentReliabilityProfile>) => {
+    setMcProfiles((current) => current.map((profile) => profile.component_id === componentId ? { ...profile, ...patch } : profile))
+    setMcReport(null)
+  }
+
+  const runMonteCarloPreview = async () => {
+    setMcBusy(true)
+    setError(null)
+    setNotice(null)
+    try {
+      const systemIds = mcSystemComponents.split(',').map((id) => id.trim()).filter(Boolean)
+      const report = await api.runMonteCarlo(draft, {
+        horizon_hours: mcHorizonHours,
+        sample_interval_minutes: mcSampleInterval,
+        trials: mcTrials,
+        seed: mcSeed,
+        profiles: mcProfiles,
+        ...(systemIds.length ? { system_component_ids: systemIds } : {}),
+      })
+      setMcReport(report)
+      setNotice('Monte Carlo estimate completed for this architecture draft and explicit reliability assumptions.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not run Monte Carlo simulation.')
+    } finally {
+      setMcBusy(false)
     }
   }
 
@@ -509,6 +572,40 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
         {observations.warnings.map((warning) => <p className="form-hint" key={warning}>{warning}</p>)}
       </div>}
       <p className="timeline-local-note">The next outage simulation starts from the imported observed states. Components with missing, stale, future-dated, conflicting or unsupported samples retain their declared model baseline.</p>
+    </section>
+
+    <section className="panel domain-monte-carlo">
+      <div className="panel-heading"><div><h2>Monte Carlo availability</h2><p>Estimate availability from independent exponential failure and repair profiles.</p></div><span className="small-chip">SEEDED · BOUNDED</span></div>
+      <div className="domain-mc-controls">
+        <label>Horizon (hours)<input type="number" min={0.01} max={8760} step={1} value={mcHorizonHours} onChange={(event) => { setMcHorizonHours(Number(event.target.value)); setMcReport(null) }} /></label>
+        <label>Sample interval (minutes)<input type="number" min={1} max={60} value={mcSampleInterval} onChange={(event) => { setMcSampleInterval(Number(event.target.value)); setMcReport(null) }} /></label>
+        <label>Trials<input type="number" min={1} max={500} value={mcTrials} onChange={(event) => { setMcTrials(Number(event.target.value)); setMcReport(null) }} /></label>
+        <label>Random seed<input type="number" min={0} max={4294967295} value={mcSeed} onChange={(event) => { setMcSeed(Number(event.target.value)); setMcReport(null) }} /></label>
+      </div>
+      <label className="domain-system-targets">System availability components (comma-separated IDs; empty = critical components, or all if none are critical)<input value={mcSystemComponents} onChange={(event) => { setMcSystemComponents(event.target.value); setMcReport(null) }} placeholder="api, database" /></label>
+      <div className="domain-mc-profile-create">
+        <label>Component<select value={mcProfileComponent} onChange={(event) => setMcProfileComponent(event.target.value)}>{draft.components.map((component) => <option value={component.id} key={component.id}>{component.name || component.id}</option>)}</select></label>
+        <label>Failures per hour<input type="number" min={0} max={10000} step="any" value={mcFailureRate} onChange={(event) => setMcFailureRate(Number(event.target.value))} /></label>
+        <label>Mean repair time (hours)<input type="number" min={0.0001} max={8760} step="any" value={mcRepairHours} onChange={(event) => setMcRepairHours(Number(event.target.value))} /></label>
+        <button className="secondary-button" onClick={addMonteCarloProfile} disabled={draft.components.length === 0}><Plus size={14} /> Add profile</button>
+      </div>
+      {mcProfiles.length === 0 ? <p className="form-hint">No component has a stochastic profile. Unprofiled components retain their declared baseline and have no modeled random failures.</p> : <div className="domain-mc-profiles">
+        <strong>Reliability profiles</strong>
+        {mcProfiles.map((profile) => <div key={profile.component_id}>
+          <span>{profile.component_id}</span>
+          <label>Failures/h<input type="number" min={0} max={10000} step="any" value={profile.failure_rate_per_hour} onChange={(event) => updateMonteCarloProfile(profile.component_id, { failure_rate_per_hour: Number(event.target.value) })} /></label>
+          <label>Repair h<input type="number" min={0.0001} max={8760} step="any" value={profile.repair_time_hours} onChange={(event) => updateMonteCarloProfile(profile.component_id, { repair_time_hours: Number(event.target.value) })} /></label>
+          <button className="icon-button danger-icon" aria-label={'Remove reliability profile ' + profile.component_id} onClick={() => { setMcProfiles((current) => current.filter((item) => item.component_id !== profile.component_id)); setMcReport(null) }}><Trash2 size={13} /></button>
+        </div>)}
+      </div>}
+      <button className="primary-button" onClick={runMonteCarloPreview} disabled={mcBusy || mcHorizonHours <= 0 || mcSampleInterval < 1 || mcTrials < 1}>{mcBusy ? 'Running Monte Carlo…' : 'Run Monte Carlo estimate'}</button>
+      {mcReport && <div className="domain-mc-report">
+        <div className="domain-mc-system"><span>Estimated system availability</span><strong>{(mcReport.system_availability * 100).toFixed(2)}%</strong><small>95% trial-level CI: {(mcReport.system_availability_ci95.lower * 100).toFixed(2)}%–{(mcReport.system_availability_ci95.upper * 100).toFixed(2)}%</small></div>
+        <p className="form-hint">{mcReport.summary.trials} trials · {mcReport.summary.samples_per_trial} samples/trial · {mcReport.summary.total_sample_steps.toLocaleString()} total sample steps · seed {mcReport.seed}</p>
+        <div className="domain-mc-table"><strong>Component availability</strong>{Object.entries(mcReport.components).sort(([a],[b]) => a.localeCompare(b)).map(([id, result]) => <div key={id}><span>{id}</span><strong>{(result.mean * 100).toFixed(1)}%</strong><small>P05 {(result.p05 * 100).toFixed(1)} · P50 {(result.p50 * 100).toFixed(1)} · P95 {(result.p95 * 100).toFixed(1)} · unavailable {(result.unavailable_fraction * 100).toFixed(1)}%</small></div>)}</div>
+        {mcReport.warnings.map((warning) => <p className="form-hint" key={warning}>{warning}</p>)}
+      </div>}
+      <p className="timeline-local-note">This is a scenario-dependent statistical estimate using independent exponential failure/repair transitions and a discrete sampling interval, not a prediction or service-level guarantee.</p>
     </section>
 
     <section className="panel domain-list">
