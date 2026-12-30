@@ -9,6 +9,7 @@ Current candidate: `0.3.0a3` in both `pyproject.toml` and `impactgraph_resilienc
 - [x] Python CI passes on Python 3.11, 3.12, and 3.13.
 - [x] Python coverage gate, Ruff, dependency audit, and generated-schema verification pass.
 - [x] Frontend tests, TypeScript type-check, and production build pass on the review branch.
+- [x] Lazy-load the graph explorer and split Cytoscape; verified production entry chunk is 193.62 kB (58.53 kB gzip), with the graph engine in a separate on-demand chunk.
 - [x] Package metadata and module version match; CI enforces this invariant.
 - [x] Commit `uv.lock` and run Python CI/release installs with `uv sync --locked`.
 - [x] The review branch is based directly on `main` and has no behind commits.
