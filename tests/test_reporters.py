@@ -183,7 +183,7 @@ def test_markdown_reports_escape_untrusted_html_and_heading_injection():
     simulation = {
         "scenario": {
             "id": "safe-id",
-            "name": '<img src=x onerror="alert(1)">\\n### injected heading',
+            "name": '<img src=x onerror="alert(1)">\n### injected heading',
         },
         "summary": {
             "component_count": 1,
@@ -197,7 +197,7 @@ def test_markdown_reports_escape_untrusted_html_and_heading_injection():
             "component": "api",
             "previous_state": "HEALTHY",
             "new_state": "UNAVAILABLE",
-            "explanation": '</li>\\n<script>alert(2)</script>',
+            "explanation": '</li>\n<script>alert(2)</script>',
         }],
     }
     simulation_report = simulation_markdown(simulation)
@@ -206,7 +206,7 @@ def test_markdown_reports_escape_untrusted_html_and_heading_injection():
     assert "<script>" not in simulation_report
     assert "&lt;img" in simulation_report
     assert "&lt;script&gt;" in simulation_report
-    assert "\\n### injected heading" not in simulation_report
+    assert "\n### injected heading" not in simulation_report
 
     analysis_report = analysis_markdown({
         "summary": {
@@ -218,12 +218,12 @@ def test_markdown_reports_escape_untrusted_html_and_heading_injection():
         },
         "findings": [{
             "severity": "warning",
-            "title": '<svg onload="alert(3)">\\n## forged section',
+            "title": '<svg onload="alert(3)">\n## forged section',
             "description": '<iframe src="javascript:alert(4)"></iframe>',
             "affected_components": ["api"],
             "recommendation": '<script>alert(5)</script>',
         }],
-        "assumptions": [],
+        "assumptions": ["</ul>\n## forged assumption"],
     })
 
     assert "<svg" not in analysis_report
@@ -232,5 +232,7 @@ def test_markdown_reports_escape_untrusted_html_and_heading_injection():
     assert "&lt;svg" in analysis_report
     assert "&lt;iframe" in analysis_report
     assert "&lt;script&gt;" in analysis_report
-    assert "\\n## forged section" not in analysis_report
+    assert "&lt;/ul&gt;" in analysis_report
+    assert "\n## forged section" not in analysis_report
+    assert "\n## forged assumption" not in analysis_report
 

@@ -14,7 +14,7 @@ def _markdown_text(value: Any) -> str:
     """Render one untrusted value as inert, single-line Markdown text."""
     normalized = " ".join(str(value).split())
     escaped = html.escape(normalized, quote=False)
-    for character in ("\\", chr(96), "*", "_", "{", "}", "[", "]", "(", ")", "#", "+", "-", ".", "!", "|", ">"):
+    for character in ("~", "\\", chr(96), "*", "_", "{", "}", "[", "]", "(", ")", "#", "+", "-", ".", "!", "|", ">"):
         escaped = escaped.replace(character, "\\" + character)
     return escaped
 
@@ -65,7 +65,7 @@ def analysis_markdown(data: dict[str, Any]) -> str:
             f"**Recommendation:** {_markdown_text(finding['recommendation'])}", "",
         ]
     lines += ["## Assumptions", ""]
-    lines.extend(f"- {item}" for item in data["assumptions"])
+    lines.extend(f"- {_markdown_text(item)}" for item in data["assumptions"])
     lines.append("")
     return "\n".join(lines)
 
@@ -192,7 +192,7 @@ def diff_markdown(data: dict[str, Any]) -> str:
         lines.append("- None")
     lines += ["", "## Resilience changes", ""]
     if not resilience["simulation_comparison_supported"]:
-        lines.append(f"Simulation comparison was not supported: {resilience['simulation_error']}")
+        lines.append(f"Simulation comparison was not supported: {_markdown_text(resilience['simulation_error'])}")
     for heading, key in (("Regressions", "regressions"), ("Improvements", "improvements")):
         lines += [f"### {heading}"]
         for item in resilience[key]:
@@ -226,5 +226,5 @@ def diff_markdown(data: dict[str, Any]) -> str:
         + (", ".join(f"`{item}`" for item in removed_uncompared) or "None"),
         "",
     ]
-    lines += ["## Assumptions", "", *[f"- {item}" for item in data["assumptions"]], ""]
+    lines += ["## Assumptions", "", *[f"- {_markdown_text(item)}" for item in data["assumptions"]], ""]
     return "\n".join(lines)
