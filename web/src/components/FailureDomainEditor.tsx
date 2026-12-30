@@ -151,6 +151,10 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
   }
 
   const deleteComponent = (id: string) => {
+    if (draft.components.length <= 1) {
+      setError('An architecture must contain at least one component.')
+      return
+    }
     const referenced = draft.dependency_groups.some((group) =>
       group.consumer === id || group.providers.includes(id),
     )
@@ -200,14 +204,7 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
 
   const updateDependencyGroup = (id: string, patch: Partial<DraftGroup>) => {
     const nextGroups = draft.dependency_groups.map((group) => group.id === id ? { ...group, ...patch } : group)
-    const updated = nextGroups.find((group) => group.id === id)
-    if (!updated) return
-    try {
-      validateGroup(updated)
-      persistDraft({ ...draft, dependency_groups: nextGroups })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid dependency group.')
-    }
+    persistDraft({ ...draft, dependency_groups: nextGroups })
   }
 
   const deleteDependencyGroup = (id: string) => {
@@ -367,6 +364,7 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
     setError(null)
     setNotice(null)
     try {
+      for (const group of draft.dependency_groups) validateGroup(group)
       setAnalysis(await api.analyzeModel(draft))
       setSimulation(null)
       setNotice('The API analyzed this draft model without changing its configured architecture.')
