@@ -21,6 +21,14 @@ MAX_PROMETHEUS_SAMPLES = 50_000
 MAX_PROMETHEUS_LINE_BYTES = 65_536
 MAX_LABELS_PER_SAMPLE = 32
 MAX_LABEL_VALUE_LENGTH = 512
+MAX_OBSERVATION_TIMESTAMP_MS = (1 << 63) - 1
+
+
+def _utf8_size(value: str, *, context: str) -> int:
+    try:
+        return len(value.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise ValueError(f"{context} must contain valid UTF-8 text") from exc
 
 _METRIC_NAME = re.compile(r"^[a-zA-Z_:][a-zA-Z0-9_:]*$")
 _LABEL_NAME = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
@@ -117,6 +125,7 @@ def _parse_labels(raw: str | None, line_number: int) -> dict[str, str]:
             raise ValueError(f"Invalid quoted label value for {name!r} on line {line_number}") from exc
         if not isinstance(value, str):
             raise ValueError(f"Label {name!r} must be a string on line {line_number}")
+        _utf8_size(value, context=f"Label {name!r} on line {line_number}")
         if len(value) > MAX_LABEL_VALUE_LENGTH:
             raise ValueError(f"Label {name!r} is too long on line {line_number}")
         if name in labels:
@@ -135,11 +144,13 @@ def _parse_labels(raw: str | None, line_number: int) -> dict[str, str]:
 
 def parse_prometheus_text(exposition: str) -> list[dict[str, Any]]:
     """Parse bounded Prometheus text exposition samples without network access."""
-    if len(exposition.encode("utf-8")) > MAX_PROMETHEUS_BYTES:
+    if not isinstance(exposition, str):
+        raise ValueError("Prometheus exposition must be text")
+    if _utf8_size(exposition, context="Prometheus exposition") > MAX_PROMETHEUS_BYTES:
         raise ValueError(f"Prometheus exposition exceeds the {MAX_PROMETHEUS_BYTES}-byte limit")
     samples: list[dict[str, Any]] = []
     for line_number, raw_line in enumerate(exposition.splitlines(), start=1):
-        if len(raw_line.encode("utf-8")) > MAX_PROMETHEUS_LINE_BYTES:
+        if _utf8_size(raw_line, context=f"Prometheus line {line_number}") > MAX_PROMETHEUS_LINE_BYTES:
             raise ValueError(f"Prometheus line {line_number} exceeds the {MAX_PROMETHEUS_LINE_BYTES}-byte limit")
         line = raw_line.strip()
         if not line or line.startswith("#"):
@@ -154,8 +165,13 @@ def parse_prometheus_text(exposition: str) -> list[dict[str, Any]]:
             if not math.isfinite(value):
                 raise ValueError("non-finite sample value")
             timestamp_raw = match.group("timestamp")
-            timestamp_ms = int(round(float(timestamp_raw))) if timestamp_raw is not None else None
-        except ValueError as exc:
+            timestamp_ms = None
+            if timestamp_raw is not None:
+                timestamp_value = float(timestamp_raw)
+                if not math.isfinite(timestamp_value) or timestamp_value > MAX_OBSERVATION_TIMESTAMP_MS:
+                    raise ValueError("timestamp is outside the supported millisecond range")
+                timestamp_ms = int(round(timestamp_value))
+        except (ValueError, OverflowError) as exc:
             raise ValueError(f"Invalid numeric sample on line {line_number}: {exc}") from exc
         samples.append({
             "metric": metric,
@@ -182,8 +198,8 @@ def observe_prometheus_snapshot(
     The fallback up metric maps 0=UNAVAILABLE and 1=HEALTHY. Stale,
     future-dated, conflicting, or unsupported samples do not set a state.
     """
-    if observed_at_ms < 0:
-        raise ValueError("observed_at_ms must be a non-negative Unix timestamp in milliseconds")
+    if not 0 <= observed_at_ms <= MAX_OBSERVATION_TIMESTAMP_MS:
+        raise ValueError("observed_at_ms must be a non-negative 64-bit Unix timestamp in milliseconds")
     selected_mapping = mapping or PrometheusObservationMapping()
     samples = parse_prometheus_text(exposition)
     component_ids = {component.id for component in architecture.components}
