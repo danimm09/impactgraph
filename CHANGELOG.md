@@ -13,6 +13,7 @@ All notable changes to ImpactGraph Resilience are documented here.
 - Read-only Prometheus text snapshot ingestion through CLI, API, and workbench, including explicit component/metric mapping, freshness/conflict reporting, and observed-state replay.
 - Strict observed-state replay command that rejects duplicate JSON keys, unknown components, invalid states, and oversized reports.
 - Versioned API v1 compatibility/deprecation policy and stable 1.0 release checklist.
+- Seeded Monte Carlo availability estimation in CLI, API, and workbench using bounded exponential failure/repair profiles, per-component distributions, system availability intervals, and explicit assumption warnings.
 
 ### Changed
 - Draft analysis and simulation reuse bounded LRU caches keyed by canonical architecture content.
