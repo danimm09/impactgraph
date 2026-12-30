@@ -31,6 +31,13 @@ from .loader import (
     load_temporal_scenario,
 )
 from .models import State
+from .observability import (
+    MAX_OBSERVATION_TIMESTAMP_MS,
+    MAX_PROMETHEUS_BYTES,
+    PrometheusObservationMapping,
+    observe_prometheus_snapshot,
+)
+from .reliability import MonteCarloRequest, run_monte_carlo
 from .reporters import (
     analysis_markdown,
     diff_markdown,
@@ -42,14 +49,6 @@ from .reporters import (
 from .sarif import contracts_to_sarif
 from .simulation import SimulationEngine, SimulationError
 from .temporal import TemporalSimulationEngine
-from .observability import (
-    MAX_OBSERVATION_TIMESTAMP_MS,
-    MAX_PROMETHEUS_BYTES,
-    PrometheusObservationMapping,
-    observe_prometheus_snapshot,
-)
-from .reliability import MonteCarloRequest, run_monte_carlo
-from .reliability import MonteCarloRequest, run_monte_carlo
 
 def _reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {}
