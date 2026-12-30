@@ -13,6 +13,10 @@ All notable changes to ImpactGraph Resilience are documented here.
 - Automated GitHub prerelease publication from verified artifacts after all release checks pass.
 - A release checklist for the current alpha candidate.
 
+### Performance
+- Lazy-load the interactive graph view and split Cytoscape into its own vendor chunk. The reviewed production build reduced the main JavaScript entry from 581.11 kB (183.08 kB gzip) to 193.62 kB (58.53 kB gzip); the separate Cytoscape chunk is loaded on demand (379.53 kB, 122.07 kB gzip).
+- Keep graph-container dimensions stable and expose an accessible loading status while the graph chunk is fetched.
+
 ### Release gate
 - Frontend release builds require a committed npm lockfile and use `npm ci`; the release workflow fails closed if the lockfile is missing.
 
