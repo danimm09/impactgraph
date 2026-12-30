@@ -5,8 +5,9 @@
       "description": "Failure and repair assumptions for one architecture component.",
       "properties": {
         "component_id": {
-          "maxLength": 256,
+          "maxLength": 128,
           "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
           "title": "Component Id",
           "type": "string"
         },
@@ -84,7 +85,7 @@
       "items": {
         "type": "string"
       },
-      "maxItems": 2000,
+      "maxItems": 10000,
       "title": "System Component Ids",
       "type": "array"
     }
