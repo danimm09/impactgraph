@@ -61,3 +61,82 @@ def test_api_diff_rejects_extra_request_fields():
     client = TestClient(create_app(model_path))
     response = client.post("/api/v1/diff", json={"before": {}, "after": {}, "unexpected": True})
     assert response.status_code == 422
+
+def test_api_analysis_cut_sets_and_component_inspection():
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+
+    analysis = client.get("/api/v1/analysis")
+    assert analysis.status_code == 200
+    assert analysis.json()["summary"]["components"] == 12
+
+    cut_sets = client.post(
+        "/api/v1/cut-sets?max_order=1&max_scenarios=20&max_combinations=100"
+    )
+    assert cut_sets.status_code == 200
+    assert "complete" in cut_sets.json()
+
+    component = client.get("/api/v1/components/payment-primary")
+    assert component.status_code == 200
+    assert component.json()["component"]["id"] == "payment-primary"
+    assert component.json()["consumers"]
+    assert isinstance(component.json()["dependency_groups"], list)
+
+    missing = client.get("/api/v1/components/does-not-exist")
+    assert missing.status_code == 404
+
+
+def test_api_rejects_out_of_range_cut_set_parameters():
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+
+    assert client.post("/api/v1/cut-sets?max_order=5").status_code == 422
+    assert client.post("/api/v1/cut-sets?max_scenarios=5001").status_code == 422
+    assert client.post("/api/v1/cut-sets?max_combinations=50001").status_code == 422
+
+
+def test_remote_api_requires_bearer_token_and_disables_interactive_docs():
+    token = "impactgraph-test-token-" + ("x" * 24)
+    client = TestClient(create_app(
+        ROOT / "examples/ecommerce/impactgraph.yaml",
+        api_token=token,
+    ))
+
+    assert client.get("/api/v1/health").status_code == 200
+    assert client.get("/docs").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+    assert client.get("/api/v1/architecture").status_code == 401
+    assert client.get(
+        "/api/v1/architecture",
+        headers={"Authorization": "Bearer incorrect-token"},
+    ).status_code == 401
+    assert client.get(
+        "/api/v1/architecture",
+        headers={"Authorization": f"Bearer {token}"},
+    ).status_code == 200
+
+
+def test_api_rejects_short_remote_token_and_too_many_scenario_faults():
+    import pytest
+
+    with pytest.raises(ValueError, match="at least 32 characters"):
+        create_app(ROOT / "examples/ecommerce/impactgraph.yaml", api_token="short")
+
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+    response = client.post("/api/v1/simulate", json={
+        "version": 1,
+        "scenario": {"id": "too-many-faults"},
+        "faults": [
+            {"target": "payment-primary", "state": "UNAVAILABLE"}
+            for _ in range(101)
+        ],
+    })
+    assert response.status_code == 413
+
+
+def test_api_rejects_request_body_larger_than_two_megabytes():
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+    response = client.post(
+        "/api/v1/simulate",
+        content=b"x" * (2 * 1024 * 1024 + 1),
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 413
