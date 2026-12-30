@@ -214,3 +214,24 @@ def test_release_workflow_is_valid_yaml_with_build_and_publish_jobs():
 
     assert set(workflow["jobs"]) == {"build", "publish"}
 
+
+def test_all_external_github_actions_are_pinned_to_full_commit_shas():
+    root = Path(__file__).resolve().parents[1]
+    workflow_paths = [
+        root / ".github/workflows/ci.yml",
+        root / ".github/workflows/release.yml",
+    ]
+    for workflow_path in workflow_paths:
+        content = workflow_path.read_text(encoding="utf-8")
+        references = re.findall(r"^\\s*-\\s+uses:\\s+([^\\s]+)", content, flags=re.MULTILINE)
+        assert references, f"No action references found in {workflow_path.name}"
+        for reference in references:
+            if reference.startswith("./"):
+                continue
+            assert "@" in reference, f"Action is not versioned: {reference}"
+            repository, revision = reference.split("@", 1)
+            assert repository.count("/") == 1, f"Unexpected action repository: {reference}"
+            assert re.fullmatch(r"[0-9a-f]{40}", revision), (
+                f"Action must be pinned to an immutable 40-character commit SHA: {reference}"
+            )
+

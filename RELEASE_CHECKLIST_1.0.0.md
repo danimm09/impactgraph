@@ -39,6 +39,7 @@ item is verified on the exact commit proposed for release.
       semantics, domain correlation, edge faults, temporal ordering, incomplete
       cut-set results, and Monte Carlo transition/sampling/confidence-interval
       assumptions and reproducibility.
+- [ ] Pin every external GitHub Actions dependency to a full commit SHA and keep the pins maintained through Dependabot.
 - [ ] Protect `main` with required PR reviews/checks; disable force pushes and
       deletion.
 - [ ] Enable GitHub private vulnerability reporting and verify the private
