@@ -5,13 +5,27 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "impactgraph-resilience"
 version = "0.3.0a3"
-description = "Deterministic architecture failure simulation and resilience contract testing."
+description = "Local-first software architecture resilience analysis: deterministic failure propagation, dependency graphs, failure-domain analysis, architecture diff, and resilience contracts."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "ImpactGraph Contributors" }]
-keywords = ["resilience", "architecture", "simulation", "fault-injection", "distributed-systems", "dependency-graph"]
+keywords = [
+  "architecture-resilience",
+  "resilience-engineering",
+  "failure-propagation",
+  "fault-simulation",
+  "dependency-graph",
+  "failure-domain-analysis",
+  "architecture-diff",
+  "distributed-systems",
+  "resilience-testing",
+  "reliability-engineering",
+  "infrastructure-import",
+  "pydantic",
+  "fastapi",
+]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
@@ -65,7 +79,6 @@ src = ["src"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B"]
 ignore = ["E501"]
-
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["typer.Option", "typer.Argument"]
