@@ -276,7 +276,8 @@ export function TimelineLab({ architecture }: { architecture: Architecture }) {
       const recovery = payload.events.find((event) =>
         event.action === 'recover'
         && event.target_type === inject.target_type
-        && event.target === inject.target,
+        && event.target === inject.target
+        && event.at_ms > inject.at_ms,
       )
       return {
         id: 'loaded-' + index,
@@ -440,6 +441,25 @@ export function TimelineLab({ architecture }: { architecture: Architecture }) {
           <button className="primary-button" disabled={running || !selectedTarget} onClick={() => void runScenario()}>{running ? <span className="spin">↻</span> : <Play size={15} />}{running ? 'Running…' : 'Run timeline'}</button>
           <button className="secondary-button" disabled={!selectedTarget} onClick={saveScenario}><Save size={15} /> Save scenario</button>
           <button className="secondary-button" disabled={!selectedTarget} onClick={() => { try { downloadJson('impactgraph-timeline.json', buildScenario()); setError(null) } catch (err) { setError(err instanceof Error ? err.message : 'Could not export scenario.') } }}><Download size={15} /> Export JSON</button>
+          <label className="secondary-button timeline-import-button">
+            <Download size={15} /> Import JSON
+            <input type="file" accept="application/json,.json" aria-label="Import scenario JSON" onChange={async (event) => {
+              const input = event.currentTarget
+              const file = input.files?.[0]
+              if (!file) return
+              try {
+                const payload: unknown = JSON.parse(await file.text())
+                if (!isScenario(payload)) throw new Error('The selected file is not a supported ImpactGraph temporal scenario.')
+                applyScenario(payload)
+                setNotice('Scenario imported into the editor. Save it to keep a local copy.')
+                setError(null)
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Could not import scenario JSON.')
+              } finally {
+                input.value = ''
+              }
+            }} />
+          </label>
         </div>
         {error && <div className="error-banner" role="alert">{error}</div>}
         {notice && <div className="timeline-notice" role="status">{notice}</div>}
