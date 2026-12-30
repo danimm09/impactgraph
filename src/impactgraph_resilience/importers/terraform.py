@@ -37,13 +37,13 @@ def _safe_id(address: str) -> str:
 
 def _resource_kind(resource_type: str) -> str:
     value = resource_type.lower()
-    if any(token in value for token in ("database", "db_instance", "db_cluster", "postgres", "mysql", "dynamodb", "docdb", "cosmosdb")):
+    if any(token in value for token in ("database", "db_instance", "db_cluster", "rds", "postgres", "mysql", "mariadb", "sql_database", "dynamodb", "docdb", "cosmosdb")):
         return "database"
     if any(token in value for token in ("redis", "cache", "memcached", "elasticache")):
         return "cache"
     if any(token in value for token in ("queue", "sqs", "kafka", "rabbitmq", "pubsub", "servicebus")):
         return "queue"
-    if any(token in value for token in ("load_balancer", "loadbalancer", "lb_", "api_gateway")):
+    if any(token in value for token in ("load_balancer", "loadbalancer", "lb_", "aws_lb", "aws_elb", "azurerm_lb", "api_gateway")):
         return "load_balancer"
     if any(token in value for token in ("instance", "container", "kubernetes_deployment", "app_service", "function_app", "lambda_function", "compute")):
         return "service"
@@ -164,7 +164,7 @@ def inspect_terraform(path: str | Path) -> tuple[Architecture, dict[str, Any]]:
             tags.append(f"terraform-ordering-dependencies:{len(dependencies)}")
         components.append(Component(
             id=_safe_id(address),
-            name=address,
+            name=address[:256],
             kind=_resource_kind(resource_type),
             criticality="medium",
             tags=tags,
