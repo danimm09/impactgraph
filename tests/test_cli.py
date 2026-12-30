@@ -16,6 +16,10 @@ POLICIES = ROOT / "examples/ecommerce/policies/resilience.yaml"
 runner = CliRunner()
 
 
+def _flat_console_output(output: str) -> str:
+    return " ".join(output.split())
+
+
 def test_version_option_reports_installed_package_version():
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
@@ -364,7 +368,7 @@ def test_simulate_observed_command_rejects_unknown_component_ids(tmp_path: Path)
         str(scenario_path), "--observations", str(observation_path),
     ])
     assert result.exit_code == 2
-    assert "Observed states reference unknown component" in result.stdout
+    assert "Observed states reference unknown component" in _flat_console_output(result.stdout)
 
 
 
@@ -444,7 +448,7 @@ def test_monte_carlo_command_rejects_unknown_component_profiles(tmp_path: Path):
     }), encoding="utf-8")
     result = runner.invoke(app, ["monte-carlo", "--model", str(MODEL), str(profile)])
     assert result.exit_code == 2
-    assert "Reliability profiles reference unknown component" in result.stdout
+    assert "Reliability profiles reference unknown component" in _flat_console_output(result.stdout)
 
 
 
@@ -464,7 +468,7 @@ def test_monte_carlo_command_rejects_requests_over_the_file_size_limit(tmp_path:
     profile.write_text(" " * (256 * 1024 + 1), encoding="utf-8")
     result = runner.invoke(app, ["monte-carlo", "--model", str(MODEL), str(profile)])
     assert result.exit_code == 2
-    assert "256 KiB safety limit" in result.stdout
+    assert "256 KiB safety limit" in _flat_console_output(result.stdout)
 
 
 
