@@ -128,10 +128,10 @@ export function shortestDeclaredDependencyPath(
   const nodeIds: string[] = [components[0]]
   const edgeIds: string[] = []
   for (let index = 0; index < groups.length; index += 1) {
-    nodeIds.push(\`dependency-group:\${groups[index]}\`, components[index + 1])
+    nodeIds.push('dependency-group:' + groups[index], components[index + 1])
     edgeIds.push(
-      \`consumer:\${groups[index]}\`,
-      \`provider:\${groups[index]}:\${components[index + 1]}\`,
+      'consumer:' + groups[index],
+      'provider:' + groups[index] + ':' + components[index + 1],
     )
   }
   return { componentIds: components, groupIds: groups, nodeIds, edgeIds }
