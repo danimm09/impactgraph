@@ -174,3 +174,74 @@ def test_api_rejects_temporal_recovery_without_an_active_fault():
 
 
 
+
+
+
+def test_api_can_analyze_and_simulate_a_client_supplied_architecture():
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+    draft = {
+        "version": 1,
+        "system": {"id": "editable-draft", "name": "Editable draft"},
+        "components": [
+            {"id": "checkout", "criticality": "critical"},
+            {"id": "database", "kind": "database"},
+        ],
+        "dependency_groups": [{
+            "id": "checkout-database",
+            "consumer": "checkout",
+            "providers": ["database"],
+            "mode": "all",
+        }],
+        "failure_domains": [],
+    }
+
+    analysis = client.post("/api/v1/analysis/model", json=draft)
+    assert analysis.status_code == 200, analysis.text
+    assert analysis.json()["summary"]["components"] == 2
+
+    simulation = client.post("/api/v1/simulate/model", json={
+        "architecture": draft,
+        "scenario": {
+            "version": 1,
+            "scenario": {"id": "draft-db-outage"},
+            "faults": [{"target": "database", "state": "UNAVAILABLE"}],
+        },
+    })
+    assert simulation.status_code == 200, simulation.text
+    assert simulation.json()["states"]["checkout"] == "UNAVAILABLE"
+    assert simulation.json()["summary"]["component_count"] == 2
+
+
+def test_api_model_simulation_rejects_unknown_architecture_fault_and_extra_fields():
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+    draft = {
+        "version": 1,
+        "components": [{"id": "api"}],
+        "dependency_groups": [],
+        "failure_domains": [],
+    }
+    invalid_target = client.post("/api/v1/simulate/model", json={
+        "architecture": draft,
+        "scenario": {
+            "scenario": {"id": "unknown-target"},
+            "faults": [{"target": "not-in-the-model"}],
+        },
+    })
+    assert invalid_target.status_code == 400
+
+    extra = client.post("/api/v1/analysis/model", json={**draft, "untrusted": True})
+    assert extra.status_code == 422
+
+
+def test_api_model_analysis_enforces_the_same_architecture_limits():
+    from impactgraph_resilience.api import MAX_API_COMPONENTS
+
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+    oversized = {
+        "version": 1,
+        "components": [{"id": f"component-{index}"} for index in range(MAX_API_COMPONENTS + 1)],
+        "dependency_groups": [],
+        "failure_domains": [],
+    }
+    response = client.post("/api/v1/analysis/model", json=oversized)
+    assert response.status_code == 413
