@@ -1,4 +1,5 @@
 """Command-line interface for ImpactGraph Resilience."""
+
 from __future__ import annotations
 
 import ipaddress
@@ -15,13 +16,20 @@ from rich.table import Table
 
 from . import __version__
 from .analysis import analyze_architecture
-from .cut_sets import find_minimal_cut_sets
 from .contracts import evaluate_contracts
+from .cut_sets import find_minimal_cut_sets
 from .diff import diff_architectures
 from .graph import find_cycles
-from .importers import import_docker_compose, inspect_docker_compose
+from .importers import inspect_docker_compose
 from .loader import ModelLoadError, load_architecture, load_policies, load_scenario
-from .reporters import analysis_markdown, diff_markdown, simulation_markdown, to_html, to_json, to_mermaid
+from .reporters import (
+    analysis_markdown,
+    diff_markdown,
+    simulation_markdown,
+    to_html,
+    to_json,
+    to_mermaid,
+)
 from .sarif import contracts_to_sarif
 from .simulation import SimulationEngine, SimulationError
 
@@ -426,9 +434,10 @@ def serve(
     except ValueError:
         if host not in {"localhost"} and not allow_remote:
             console.print("[red]Host is not a loopback address. Use --allow-remote only on a trusted, protected network.[/red]")
-            raise typer.Exit(code=2)
+            raise typer.Exit(code=2) from None
     try:
         import uvicorn
+
         from .api import create_app
         load_architecture(model)
         api_token = os.environ.get("IMPACTGRAPH_API_TOKEN") if allow_remote else None

@@ -13,7 +13,7 @@ from .analysis import _critical_dependency_closure, _scenario, _scenario_id
 from .graph import find_cycles
 from .indexing import ArchitectureIndex
 from .models import Architecture, State
-from .simulation import SimulationEngine, SimulationError
+from .simulation import SimulationEngine
 
 
 def find_minimal_cut_sets(

@@ -20,13 +20,27 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
-        run: uv sync --extra web --extra dev
+        run: uv sync --locked --extra web --extra dev
+      - name: Verify package version metadata
+        run: |
+          uv run python - <<'PY'
+          import tomllib
+          from pathlib import Path
+          from impactgraph_resilience import __version__
+
+          declared = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          if __version__ != declared:
+              raise SystemExit(
+                  f"Package metadata version {declared} does not match __version__ {__version__}"
+              )
+          print(f"Version metadata is consistent: {declared}")
+          PY
       - name: Run tests with coverage report
         run: uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=75
       - name: Lint
@@ -43,15 +57,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package.json
+          cache-dependency-path: web/package-lock.json
+      - name: Pin npm 11 for deterministic installs
+        run: npm install --global npm@11.21.3
       - name: Install dependencies
         working-directory: web
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+      - name: Audit frontend dependencies
+        working-directory: web
+        run: npm audit --audit-level=high
       - name: Test frontend helpers and API client
         working-directory: web
         run: npm run test

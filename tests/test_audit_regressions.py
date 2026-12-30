@@ -310,6 +310,7 @@ def test_analysis_skips_components_outside_critical_capability_closure():
 
 def test_api_can_serve_cyclic_model_for_inspection(tmp_path: Path):
     from fastapi.testclient import TestClient
+
     from impactgraph_resilience.api import create_app
 
     model_path = tmp_path / "cyclic.yaml"
@@ -680,6 +681,7 @@ def test_init_command_creates_valid_hierarchical_failure_domains(tmp_path: Path)
 def test_self_dependency_is_rejected_during_model_validation():
     import pytest
     from pydantic import ValidationError
+
     from impactgraph_resilience.models import Architecture
 
     with pytest.raises(ValidationError, match="cannot depend on itself"):

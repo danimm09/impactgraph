@@ -108,9 +108,11 @@ def test_api_enforces_request_body_limit():
 
 
 def test_cli_cut_set_command_emits_machine_readable_json():
-    from typer.testing import CliRunner
-    from impactgraph_resilience.cli import app
     import json
+
+    from typer.testing import CliRunner
+
+    from impactgraph_resilience.cli import app
 
     runner = CliRunner()
     response = runner.invoke(app, [
@@ -245,6 +247,7 @@ def test_cut_set_budget_validation_rejects_non_positive_values():
 
 def test_compose_import_rejects_invalid_top_level_maps_and_replica_values(tmp_path):
     import pytest
+
     from impactgraph_resilience.importers import import_docker_compose
     from impactgraph_resilience.loader import ModelLoadError
 
@@ -261,6 +264,7 @@ def test_compose_import_rejects_invalid_top_level_maps_and_replica_values(tmp_pa
 
 def test_cli_remote_bind_rejects_short_token_before_starting_server(monkeypatch):
     from typer.testing import CliRunner
+
     from impactgraph_resilience.cli import app
 
     monkeypatch.setenv("IMPACTGRAPH_API_TOKEN", "short")
@@ -279,7 +283,10 @@ def test_cut_set_api_rejects_excessive_combination_budget():
 
 
 def test_cut_set_cli_returns_incomplete_exit_code_when_combination_budget_is_exhausted(tmp_path):
+    import json
+
     from typer.testing import CliRunner
+
     from impactgraph_resilience.cli import app
 
     output = tmp_path / "partial-cut-sets.json"
@@ -290,5 +297,4 @@ def test_cut_set_cli_returns_incomplete_exit_code_when_combination_budget_is_exh
     ])
     assert response.exit_code == 3
     assert output.exists()
-    import json
     assert json.loads(output.read_text(encoding="utf-8"))["complete"] is False

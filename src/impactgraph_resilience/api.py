@@ -7,12 +7,12 @@ also require a bearer token.
 from __future__ import annotations
 
 import asyncio
-from functools import lru_cache
 import secrets
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict
 from starlette.responses import JSONResponse

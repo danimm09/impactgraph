@@ -9,7 +9,8 @@ from impactgraph_resilience.models import Architecture, Scenario
 from impactgraph_resilience.simulation import SimulationEngine
 
 try:
-    from hypothesis import given, strategies as st
+    from hypothesis import given
+    from hypothesis import strategies as st
 except ImportError:  # Keep the invariant suite useful in minimal runtime environments.
     given = None
     st = None

@@ -1,4 +1,4 @@
-name: Build release artifacts
+name: Build and publish ImpactGraph release
 
 on:
   push:
@@ -8,43 +8,136 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
+    name: Verify and build release artifacts
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Install build tools
-        run: uv sync --extra web --extra dev
-      - name: Run test suite
+      - name: Verify tag matches package version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import os
+          import tomllib
+          from pathlib import Path
+
+          version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          expected = f"v{version}"
+          actual = os.environ["RELEASE_TAG"]
+          if actual != expected:
+              raise SystemExit(f"Tag {actual!r} does not match package version {expected!r}")
+          PY
+      - name: Install project and release dependencies
+        run: uv sync --locked --extra web --extra dev
+      - name: Verify installed module version
+        run: |
+          uv run python - <<'PY'
+          import tomllib
+          from pathlib import Path
+          from impactgraph_resilience import __version__
+
+          declared = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          if __version__ != declared:
+              raise SystemExit(f"Package metadata version {declared} does not match module version {__version__}")
+          PY
+      - name: Run Python tests and coverage gate
         run: uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=75
-      - name: Audit Python dependencies
-        run: uv run pip-audit
+      - name: Run lint and dependency audit
+        run: |
+          uv run ruff check src tests
+          uv run pip-audit
       - name: Verify generated JSON schemas
         run: uv run python scripts/generate_schemas.py --check
       - name: Build Python distributions
         run: uv build
-      - name: Verify distribution contents
+      - name: Verify packaged resources
         run: |
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
-          wheel = next(Path("dist").glob("*.whl"))
-          with ZipFile(wheel) as archive:
-              names = archive.namelist()
+
+          wheels = list(Path("dist").glob("*.whl"))
+          if len(wheels) != 1:
+              raise SystemExit(f"Expected exactly one wheel, found {len(wheels)}")
+          with ZipFile(wheels[0]) as archive:
+              names = set(archive.namelist())
           required = [
               "impactgraph_resilience/resources/examples/ecommerce/impactgraph.yaml",
               "impactgraph_resilience/resources/schemas/architecture.schema.json",
+              "impactgraph_resilience/resources/schemas/resilience.schema.json",
+              "impactgraph_resilience/resources/schemas/scenario.schema.json",
           ]
           missing = [item for item in required if item not in names]
           if missing:
               raise SystemExit(f"Wheel is missing bundled resources: {missing}")
           PY
-      - uses: actions/upload-artifact@v4
+      - name: Smoke-test installed wheel outside the source tree
+        run: |
+          python -m venv .release-venv
+          .release-venv/bin/python -m pip install dist/*.whl
+          .release-venv/bin/impactgraph --version
+          .release-venv/bin/impactgraph example --output "${RUNNER_TEMP}/impactgraph-example"
+          .release-venv/bin/impactgraph validate "${RUNNER_TEMP}/impactgraph-example/impactgraph.yaml"
+      - name: Require a lockfile for reproducible frontend release builds
+        run: test -f web/package-lock.json
+      - uses: actions/setup-node@v7.2.0
         with:
-          name: impactgraph-python-distributions
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Pin npm 11 for deterministic installs
+        run: npm install --global npm@11.21.3
+      - name: Install locked frontend dependencies
+        working-directory: web
+        run: npm ci --no-audit --no-fund
+      - name: Audit frontend dependencies
+        working-directory: web
+        run: npm audit --audit-level=high
+      - name: Test, type-check, and build frontend
+        working-directory: web
+        run: |
+          npm run test
+          npm run typecheck
+          npm run build
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: impactgraph-release-${{ github.ref_name }}
           path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub prerelease
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: impactgraph-release-${{ github.ref_name }}
+          path: dist/
+      - name: Publish verified artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "ImpactGraph Resilience $GITHUB_REF_NAME — Alpha" \
+            --prerelease \
+            --generate-notes \
+            --verify-tag \
+            --latest=false

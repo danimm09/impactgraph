@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from .graph import topological_providers_first
-from .models import Architecture, DependencyGroup, Scenario, State, worse_state
 from .indexing import ArchitectureIndex
+from .models import Architecture, DependencyGroup, Scenario, State, worse_state
 
 
 @dataclass(frozen=True)
