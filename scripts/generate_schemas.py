@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 from pathlib import Path
 
@@ -39,10 +40,22 @@ def main() -> int:
             generated = json.dumps(model.model_json_schema(), indent=2) + "\n"
             label = target.relative_to(ROOT)
             if args.check:
-                if not target.is_file() or target.read_text(encoding="utf-8") != generated:
+                if not target.is_file():
                     stale.append(str(label))
+                    print(f"Missing schema: {label}")
                 else:
-                    print(f"Verified {label}")
+                    actual = target.read_text(encoding="utf-8")
+                    if actual != generated:
+                        stale.append(str(label))
+                        print(f"Schema diff for {label}:")
+                        print("".join(difflib.unified_diff(
+                            actual.splitlines(keepends=True),
+                            generated.splitlines(keepends=True),
+                            fromfile=str(label),
+                            tofile=f"generated/{filename}",
+                        )))
+                    else:
+                        print(f"Verified {label}")
             else:
                 target.write_text(generated, encoding="utf-8")
                 print(f"Generated {label}")
