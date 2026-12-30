@@ -49,6 +49,15 @@ from .observability import (
     observe_prometheus_snapshot,
 )
 
+def _reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON object key: {key!r}")
+        result[key] = value
+    return result
+
+
 app = typer.Typer(
     name="impactgraph",
     help="Model software architectures, simulate failures, and test resilience contracts.",
@@ -617,7 +626,10 @@ def simulate_observed_command(
     try:
         if observations.stat().st_size > 4 * 1024 * 1024:
             raise ValueError("Observation report exceeds the 4 MiB safety limit")
-        payload = json.loads(observations.read_text(encoding="utf-8"))
+        payload = json.loads(
+            observations.read_text(encoding="utf-8"),
+            object_pairs_hook=_reject_duplicate_json_keys,
+        )
         if not isinstance(payload, dict) or not isinstance(payload.get("components"), dict):
             raise ValueError("Observation report must contain a components object")
         observed_states: dict[str, State] = {}
@@ -665,7 +677,9 @@ def observe_prometheus_command(
         if mapping and mapping.stat().st_size > 64 * 1024:
             raise ValueError("Prometheus mapping JSON exceeds the 64 KiB limit")
         selected_mapping = (
-            PrometheusObservationMapping.model_validate_json(mapping.read_text(encoding="utf-8"))
+            PrometheusObservationMapping.model_validate(
+                json.loads(mapping.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicate_json_keys)
+            )
             if mapping else None
         )
         capture_time = observed_at_ms if observed_at_ms is not None else time.time_ns() // 1_000_000
@@ -675,7 +689,7 @@ def observe_prometheus_command(
             observed_at_ms=capture_time,
             mapping=selected_mapping,
         )
-    except (ModelLoadError, ValueError, UnicodeDecodeError) as exc:
+    except (ModelLoadError, ValueError, OSError) as exc:
         console.print(f"[red]Prometheus snapshot import failed:[/red] {exc}")
         raise typer.Exit(code=2) from exc
     _write_or_print(to_json(report.model_dump(mode="json")), output)
