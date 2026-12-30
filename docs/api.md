@@ -147,3 +147,20 @@ the server's configured architecture is never overwritten by these endpoints.
 ## Compatibility policy
 
 See the [API compatibility policy](api-compatibility.md) for versioned contract, schema, and deprecation guarantees intended for the stable 1.x line.
+
+
+## Prometheus snapshot observations
+
+\`POST /api/v1/observations/prometheus\` accepts a client-supplied architecture,
+Prometheus text exposition, optional capture timestamp in Unix milliseconds,
+and an optional explicit metric mapping. It returns fresh unambiguous mapped
+component states plus stale, ambiguous, unsupported and unmapped sample details.
+
+\`POST /api/v1/simulate/model\` accepts optional \`observed_states\`, a mapping of
+component IDs to \`HEALTHY\`, \`DEGRADED\`, or \`UNAVAILABLE\`. These states replace
+the declared initial state for those components only. Trace entries identify
+an observed baseline separately from scenario-injected failures. A snapshot is
+user-supplied evidence, not proof of causation or a live monitoring connection.
+
+See \`docs/observability.md\` for the text format, default metric mappings,
+freshness semantics, size limits, CLI and workbench workflow.
