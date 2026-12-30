@@ -61,7 +61,7 @@ It helps answer questions such as:
 - React/Cytoscape workbench with overview, architecture explorer, failure-domain hierarchy editor, static simulation lab, deterministic Timeline Lab, findings, architecture diff, and bounded Minimal Cut Sets analysis.
 - Graph explorer supports shortest declared dependency-path highlighting, optional compound-node grouping by component kind, fit/zoom/center controls, and a clickable minimap while preserving pan/zoom during ordinary filter changes.
 - Timeline Lab supports multiple fault/recovery windows, local scenario save/load, JSON import/export, bounded browser-local run history, replay, and state-duration comparisons.
-- Failure-domain workspace supports hierarchical parents, cycle-safe edits, component membership, local architecture drafts, JSON import/export, and direct draft analysis and outage simulation without mutating the server's startup model.
+- Architecture draft editor supports component create/edit/delete, dependency-group create/edit/delete with all/any/quorum policies, failure-domain hierarchies, cycle-safe parent edits, component membership, local persistence, JSON import/export, and direct draft analysis/simulation without mutating the server's startup model.
 - Draft analysis and simulation endpoints accept a client-supplied architecture under the same API limits; bounded eight-entry LRU caches reuse analyses and simulation indexes by canonical model content.
 - Read-only Prometheus text snapshot ingestion maps explicitly configured component-state or binary `up` metrics, reports stale/ambiguous/unmapped samples, and can seed what-if simulations with observed states.
 - Packaged e-commerce example and JSON schemas.
