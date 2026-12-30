@@ -174,31 +174,3 @@ def test_api_rejects_temporal_recovery_without_an_active_fault():
 
 
 
-def test_api_runs_a_temporal_fault_and_recovery_timeline():
-    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
-    response = client.post("/api/v1/simulate/temporal", json={
-        "version": 1,
-        "scenario": {"id": "temporal-api"},
-        "duration_ms": 2000,
-        "sample_interval_ms": 1000,
-        "events": [
-            {"at_ms": 500, "action": "inject", "target": "payment-primary"},
-            {"at_ms": 1500, "action": "recover", "target": "payment-primary"},
-        ],
-    })
-    assert response.status_code == 200, response.text
-    result = response.json()
-    assert [sample["at_ms"] for sample in result["samples"]] == [0, 500, 1000, 1500, 2000]
-    assert result["samples"][2]["states"]["purchase-capability"] == "DEGRADED"
-    assert result["samples"][-1]["states"]["purchase-capability"] == "HEALTHY"
-    assert result["duration_by_component_ms"]["purchase-capability"]["DEGRADED"] == 1000
-
-
-def test_api_rejects_temporal_recovery_without_an_active_fault():
-    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
-    response = client.post("/api/v1/simulate/temporal", json={
-        "scenario": {"id": "invalid-recovery"},
-        "duration_ms": 1000,
-        "events": [{"at_ms": 500, "action": "recover", "target": "payment-primary"}],
-    })
-    assert response.status_code == 400
