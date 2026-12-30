@@ -100,3 +100,77 @@ def test_removing_a_single_point_component_is_not_reported_as_a_resilience_impro
     assert result["resilience"]["resolved_single_points_of_failure"] == []
     assert result["summary"]["resolved_single_points_of_failure"] == 0
 
+
+def test_removing_a_critical_capability_does_not_resolve_its_former_single_point():
+    before = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {"id": "database", "kind": "database"},
+            {"id": "checkout", "kind": "capability", "criticality": "critical"},
+        ],
+        "dependency_groups": [{
+            "id": "checkout-database",
+            "consumer": "checkout",
+            "providers": ["database"],
+            "mode": "all",
+        }],
+    })
+    after = Architecture.model_validate({
+        "version": 1,
+        "components": [{"id": "database", "kind": "database"}],
+        "dependency_groups": [],
+    })
+
+    result = diff_architectures(before, after)
+
+    assert result["structural_changes"]["components"]["removed"] == ["checkout"]
+    assert result["resilience"]["compared_critical_capabilities"] == 0
+    assert result["resilience"]["resolved_single_points_of_failure"] == []
+    assert result["summary"]["resolved_single_points_of_failure"] == 0
+
+
+def test_spof_is_resolved_when_a_common_capability_moves_to_an_independent_provider():
+    before = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {"id": "primary-db", "kind": "database"},
+            {"id": "backup-db", "kind": "database"},
+            {"id": "checkout-web", "kind": "capability", "criticality": "critical"},
+            {"id": "checkout-mobile", "kind": "capability", "criticality": "critical"},
+        ],
+        "dependency_groups": [
+            {
+                "id": "web-primary",
+                "consumer": "checkout-web",
+                "providers": ["primary-db"],
+                "mode": "all",
+            },
+            {
+                "id": "mobile-primary",
+                "consumer": "checkout-mobile",
+                "providers": ["primary-db"],
+                "mode": "all",
+            },
+        ],
+    })
+    after = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {"id": "primary-db", "kind": "database"},
+            {"id": "backup-db", "kind": "database"},
+            {"id": "checkout-mobile", "kind": "capability", "criticality": "critical"},
+        ],
+        "dependency_groups": [{
+            "id": "mobile-backup",
+            "consumer": "checkout-mobile",
+            "providers": ["backup-db"],
+            "mode": "all",
+        }],
+    })
+
+    result = diff_architectures(before, after)
+
+    assert result["resilience"]["compared_critical_capabilities"] == 1
+    assert result["resilience"]["resolved_single_points_of_failure"] == ["primary-db"]
+    assert result["resilience"]["new_single_points_of_failure"] == ["backup-db"]
+

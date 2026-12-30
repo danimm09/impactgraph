@@ -60,12 +60,6 @@ def diff_architectures(
         before_analysis["analysis_complete"] and after_analysis["analysis_complete"]
     )
     single_point_comparison_supported = simulation_comparison_supported
-    before_spofs = {item["component"] for item in before_analysis["single_points_of_failure"]}
-    after_spofs = {item["component"] for item in after_analysis["single_points_of_failure"]}
-    if not single_point_comparison_supported:
-        before_spofs = set()
-        after_spofs = set()
-
     before_caps = {
         component.id for component in before.components
         if component.kind == "capability" and component.criticality == "critical"
@@ -75,6 +69,23 @@ def diff_architectures(
         if component.kind == "capability" and component.criticality == "critical"
     }
     common_caps = sorted(before_caps & after_caps)
+    common_capability_ids = set(common_caps)
+    # Component-level SPOF summaries must be projected onto capabilities that
+    # exist on both sides. Otherwise deleting a critical capability would make
+    # its former provider appear to have become resilient.
+    before_spofs = {
+        item["component"]
+        for item in before_analysis["single_points_of_failure"]
+        if set(item["critical_capabilities_lost"]) & common_capability_ids
+    }
+    after_spofs = {
+        item["component"]
+        for item in after_analysis["single_points_of_failure"]
+        if set(item["critical_capabilities_lost"]) & common_capability_ids
+    }
+    if not single_point_comparison_supported:
+        before_spofs = set()
+        after_spofs = set()
     before_outcomes = before_analysis.get("single_failure_outcomes", {})
     after_outcomes = after_analysis.get("single_failure_outcomes", {})
     before_domain_outcomes = before_analysis.get("failure_domain_outcomes", {})

@@ -28,6 +28,7 @@ All notable changes to ImpactGraph Resilience are documented here.
 ## [0.3.0a3] - 2026-12-30
 
 ### Fixed
+- Project component-level SPOF comparison onto critical capabilities shared by both architectures, so removing a capability cannot masquerade as resolving its former single-point dependency.
 - Correct resilience diff semantics: failure-domain outage outcomes are compared only for IDs shared by both architecture versions; one-sided domains are explicitly reported as non-comparable.
 - Include descendants in the affected-component list for parent failure-domain outage findings.
 - Fix CLI terminal analysis cycle-count rendering and create missing parent directories for Mermaid graph exports.

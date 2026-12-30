@@ -69,7 +69,7 @@ This is exhaustive for modeled single-component failures only. It is not a proof
 - Outages for failure-domain IDs present in both architectures. Failure-domain IDs added or removed on only one side are listed under `uncompared_failure_domains`; the engine does not invent an outage result for a domain that does not exist in one of the models. Review these structural changes separately before interpreting the resilience comparison.
 - The modeled single-point-of-failure sets.
 
-The comparison reports component-fault regressions/improvements separately from failure-domain regressions/improvements. Provider and tag list order is normalized, so order-only changes do not create false structural diffs. The comparison is not a complete equivalence proof: added/removed critical capabilities, arbitrary multi-fault combinations, temporal behavior, and changes whose domain labels have been renamed are not proven equivalent.
+The comparison reports component-fault regressions/improvements separately from failure-domain regressions/improvements. Provider and tag list order is normalized, so order-only changes do not create false structural diffs. The comparison is not a complete equivalence proof: added/removed critical capabilities, arbitrary multi-fault combinations, temporal behavior, and changes whose domain labels have been renamed are not proven equivalent. Component-level single-point-of-failure summary changes are also projected onto critical capabilities present in both versions, so adding or removing a target capability alone cannot be presented as a resolved or newly introduced component SPOF.
 
 ## Complexity and limits
 
