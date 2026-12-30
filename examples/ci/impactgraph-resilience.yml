@@ -13,11 +13,12 @@ jobs:
   resilience:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Check architecture resilience
-        uses: danimm09/impactgraph/.github/actions/resilience-check@v0.3.0a1
+        uses: danimm09/impactgraph/.github/actions/resilience-check@f94a09968ff59a8c3462a592c37d0bdc407f3a71
         with:
           architecture: architecture/impactgraph.yaml
           policies: architecture/resilience.yaml
           scenarios: architecture/scenarios
+          impactgraph-ref: f94a09968ff59a8c3462a592c37d0bdc407f3a71
           upload-sarif: true

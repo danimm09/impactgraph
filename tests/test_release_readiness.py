@@ -220,6 +220,9 @@ def test_all_external_github_actions_are_pinned_to_full_commit_shas():
     workflow_paths = [
         root / ".github/workflows/ci.yml",
         root / ".github/workflows/release.yml",
+        root / ".github/actions/resilience-check/action.yml",
+        root / "examples/github-actions/resilience.yml",
+        root / "examples/ci/impactgraph-resilience.yml",
     ]
     for workflow_path in workflow_paths:
         content = workflow_path.read_text(encoding="utf-8")
@@ -235,8 +238,7 @@ def test_all_external_github_actions_are_pinned_to_full_commit_shas():
             if reference.startswith("./"):
                 continue
             assert "@" in reference, f"Action is not versioned: {reference}"
-            repository, revision = reference.split("@", 1)
-            assert repository.count("/") == 1, f"Unexpected action repository: {reference}"
+            _repository, revision = reference.split("@", 1)
             assert re.fullmatch(r"[0-9a-f]{40}", revision), (
                 f"Action must be pinned to an immutable 40-character commit SHA: {reference}"
             )
