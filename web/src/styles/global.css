@@ -414,3 +414,36 @@ h2 { font: 650 13px Inter, ui-sans-serif, sans-serif; margin-bottom: 5px; color:
   .graph-minimap-title { font-size: 7px; }
   .graph-canvas-controls { top: 7px; left: 7px; }
 }
+
+
+/* Read-only Prometheus snapshot mapping and observed baselines */
+.domain-observability { display: grid; gap: 12px; padding: 17px; }
+.domain-observation-mapping { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
+.domain-observation-mapping label { display: grid; gap: 5px; color: #aab8cc; font-size: 10px; min-width: 0; }
+.domain-observation-mapping input, .domain-prometheus-text {
+  min-width: 0; width: 100%; box-sizing: border-box; border: 1px solid #34445f;
+  border-radius: 7px; padding: 8px 10px; background: #101a2a; color: #e2eaf5;
+  font: 10px ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.domain-observation-mapping input { min-height: 36px; }
+.domain-prometheus-text { resize: vertical; line-height: 1.5; }
+.domain-observation-mapping input:focus, .domain-prometheus-text:focus {
+  outline: 2px solid rgba(84,203,187,.3); border-color: #54cbbb;
+}
+.domain-observation-report { display: grid; gap: 8px; border-top: 1px solid #27364d; padding-top: 11px; }
+.domain-observation-table { display: grid; gap: 6px; }
+.domain-observation-table > strong { color: #dce7f5; font-size: 10px; }
+.domain-observation-table > div {
+  display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1.3fr);
+  gap: 9px; align-items: center; padding: 7px 8px; background: #132238;
+  border: 1px solid #2b3d58; border-radius: 6px; font-size: 10px;
+}
+.domain-observation-table > div span { color: #e0eafa; overflow-wrap: anywhere; }
+.domain-observation-table > div strong { color: #7dd3c7; font-size: 9px; }
+.domain-observation-table > div small { color: #8598b2; text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .domain-observation-mapping { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 560px) {
+  .domain-observation-mapping { grid-template-columns: 1fr; }
+  .domain-observation-table > div { grid-template-columns: 1fr auto; }
+  .domain-observation-table > div small { grid-column: 1 / -1; text-align: left; }
+}
