@@ -209,3 +209,33 @@ export interface TemporalSimulationResult {
   samples: TemporalSample[]
   duration_by_component_ms: Record<string, Record<State, number>>
 }
+
+
+export interface PrometheusObservationMapping {
+  component_label: string
+  state_metric_name: string
+  availability_metric_name: string
+  stale_after_ms: number
+  state_values: Record<string, State>
+}
+
+export interface ComponentObservation {
+  state: State
+  metric: string
+  value: number
+  timestamp_ms: number
+  age_ms: number
+}
+
+export interface PrometheusObservationReport {
+  version: number
+  snapshot_time_ms: number
+  sample_count: number
+  components_observed: number
+  components: Record<string, ComponentObservation>
+  stale_components: string[]
+  ambiguous_components: string[]
+  unsupported_values: Record<string, number>
+  unmapped_components: string[]
+  warnings: string[]
+}
