@@ -15,8 +15,8 @@ Current candidate: `0.3.0a3` in both `pyproject.toml` and `impactgraph_resilienc
 ## Required before release
 
 - [ ] Review and merge [PR #18](https://github.com/danimm09/impactgraph/pull/18) into `main` while all checks are green.
-- [ ] Generate and commit `web/package-lock.json` using Node.js 22 and npm 10+; do not hand-write or fabricate transitive dependency resolutions.
-- [ ] Run `npm ci`, `npm test`, `npm run typecheck`, and `npm run build` from the committed lockfile.
+- [x] Generate and commit `web/package-lock.json` with Node.js 22.24.0 and npm 10.9.9 in a clean GitHub Actions runner; npm created 204 package entries from the committed manifest.
+- [ ] Run `npm ci`, `npm test`, `npm run typecheck`, and `npm run build` from the committed lockfile on the final review-branch head.
 - [ ] Confirm the exact release commit passes the Python and frontend CI workflows.
 - [ ] Review the built wheel and source distribution; confirm packaged examples and all JSON schemas are present.
 - [ ] Review the GitHub Release notes and ensure the alpha limitations remain explicit.
