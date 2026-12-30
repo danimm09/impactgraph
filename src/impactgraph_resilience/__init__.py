@@ -7,11 +7,14 @@ from .loader import load_architecture, load_policies, load_scenario
 from .models import Architecture, Scenario, State
 from .simulation import SimulationEngine
 from .temporal import TemporalScenario, TemporalSimulationEngine
+from .observability import PrometheusObservationMapping, PrometheusObservationReport, observe_prometheus_snapshot
 
 __version__ = "0.3.0a3"
 
 __all__ = [
     "Architecture", "Scenario", "State", "SimulationEngine", "TemporalScenario", "TemporalSimulationEngine",
     "analyze_architecture", "diff_architectures", "find_minimal_cut_sets",
-    "load_architecture", "load_scenario", "load_policies",
+    "load_architecture", "load_scenario", "load_policies",,
+    "PrometheusObservationMapping", "PrometheusObservationReport", "observe_prometheus_snapshot",
 ]
+
