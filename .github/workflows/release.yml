@@ -54,7 +54,7 @@ jobs:
               raise SystemExit(f"Package metadata version {declared} does not match module version {__version__}")
           PY
       - name: Run Python tests and coverage gate
-        run: uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=75
+        run: uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=85
       - name: Run lint and dependency audit
         run: |
           uv run ruff check src tests

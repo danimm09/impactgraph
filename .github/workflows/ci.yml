@@ -44,7 +44,7 @@ jobs:
           print(f"Version metadata is consistent: {declared}")
           PY
       - name: Run tests with coverage report
-        run: uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=75
+        run: uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=85
       - name: Lint
         run: uv run ruff check src tests
       - name: Verify generated JSON schemas

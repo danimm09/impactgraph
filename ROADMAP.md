@@ -35,5 +35,5 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 - [ ] Discrete-event simulation for recovery, latency, retries, circuit breakers, capacity, and queues.
 - [ ] Reproducible user-supplied Monte Carlo distributions without universal probability claims.
 - [ ] Stable public API and compatibility policy.
-- [ ] Cross-platform CI validation and independent semantics/security review.
-- [ ] Reproducible frontend lockfile and published web distribution.
+- [x] Cross-platform CI validation on Ubuntu, Windows, and macOS with Python 3.11–3.13 (the independent semantics/security review remains required for v1.0).
+- [x] Reproducible frontend lockfile and locked CI installation; publishing a web distribution remains future work.

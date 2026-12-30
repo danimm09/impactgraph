@@ -235,6 +235,7 @@ The local API exposes:
 - `GET /api/v1/components/{id}`
 - `POST /api/v1/simulate`
 - `POST /api/v1/diff`
+- `POST /api/v1/cut-sets`
 
 See [API reference](docs/api.md).
 
