@@ -1,4 +1,5 @@
 """Resilience contract evaluation with component and aggregate assertions."""
+
 from __future__ import annotations
 
 from typing import Any
