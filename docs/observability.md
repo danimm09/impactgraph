@@ -39,6 +39,7 @@ A snapshot capture timestamp is supplied explicitly or defaulted to the current 
 - Stale samples do not set an observed state.
 - Unsupported state values are reported, not guessed.
 - Component IDs absent from the architecture are reported as unmapped.
+- Relevant samples without the configured component label are counted separately and ignored.
 - Missing samples leave the architecture's declared initial state unchanged.
 
 Input is bounded to 4 MiB, 50,000 samples, 65,536 bytes per line, 32 labels per sample and 512 characters per label value.
