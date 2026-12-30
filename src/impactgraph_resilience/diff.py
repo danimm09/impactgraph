@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from .analysis import analyze_architecture
-from .models import Architecture, State, STATE_RANK
+from .models import STATE_RANK, Architecture, State
 
 
 def _index(items: list[Any], key: str = "id") -> dict[str, dict[str, Any]]:
