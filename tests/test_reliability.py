@@ -140,6 +140,19 @@ def test_monte_carlo_enforces_component_sample_work_budget():
         run_monte_carlo(model, MonteCarloRequest.model_validate(request_data))
 
 
+def test_monte_carlo_rejects_non_finite_horizons_and_invalid_component_ids():
+    with pytest.raises(ValidationError, match="horizon_hours must be finite"):
+        request(horizon_hours=float("nan"))
+    with pytest.raises(ValidationError):
+        ComponentReliabilityProfile(
+            component_id="bad id",
+            failure_rate_per_hour=1,
+            repair_time_hours=1,
+        )
+    with pytest.raises(ValidationError, match="unique after whitespace normalization"):
+        request(system_component_ids=["api", " api "])
+
+
 def test_monte_carlo_requires_two_or_more_trials_for_interval_estimation():
     with pytest.raises(ValidationError):
         request(trials=1)
