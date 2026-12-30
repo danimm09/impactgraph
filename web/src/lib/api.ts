@@ -1,4 +1,4 @@
-import type { Analysis, Architecture, ArchitectureDiff, CutSetReport, SimulationResult, TemporalScenario, TemporalSimulationResult } from '../types'
+import type { Analysis, Architecture, ArchitectureDiff, CutSetReport, PrometheusObservationMapping, PrometheusObservationReport, SimulationResult, State, TemporalScenario, TemporalSimulationResult } from '../types'
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '')
 const DEFAULT_TIMEOUT_MS = 15_000
@@ -67,8 +67,11 @@ export const api = {
   simulate: (payload: unknown, signal?: AbortSignal) => request<SimulationResult>('/api/v1/simulate', {
     method: 'POST', body: JSON.stringify(payload), signal,
   }, 30_000),
-  simulateModel: (architecture: Architecture, scenario: unknown, signal?: AbortSignal) => request<SimulationResult>('/api/v1/simulate/model', {
-    method: 'POST', body: JSON.stringify({ architecture, scenario }), signal,
+  simulateModel: (architecture: Architecture, scenario: unknown, observedStates?: Record<string, State>, signal?: AbortSignal) => request<SimulationResult>('/api/v1/simulate/model', {
+    method: 'POST', body: JSON.stringify({ architecture, scenario, ...(observedStates ? { observed_states: observedStates } : {}) }), signal,
+  }, 60_000),
+  observePrometheus: (architecture: Architecture, exposition: string, observedAtMs?: number, mapping?: Partial<PrometheusObservationMapping>, signal?: AbortSignal) => request<PrometheusObservationReport>('/api/v1/observations/prometheus', {
+    method: 'POST', body: JSON.stringify({ architecture, exposition, ...(observedAtMs === undefined ? {} : { observed_at_ms: observedAtMs }), ...(mapping ? { mapping } : {}) }), signal,
   }, 60_000),
   temporalSimulate: (payload: TemporalScenario, signal?: AbortSignal) => request<TemporalSimulationResult>('/api/v1/simulate/temporal', {
     method: 'POST', body: JSON.stringify(payload), signal,
