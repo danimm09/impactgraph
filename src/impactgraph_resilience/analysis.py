@@ -9,7 +9,7 @@ from typing import Any
 
 from .graph import find_cycles
 from .indexing import ArchitectureIndex
-from .models import Architecture, Scenario, State, STATE_RANK
+from .models import STATE_RANK, Architecture, Scenario, State
 from .simulation import SimulationEngine
 
 MAX_ANALYSIS_SCENARIOS = 500
