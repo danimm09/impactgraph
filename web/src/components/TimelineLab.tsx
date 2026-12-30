@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
-import { ArrowDownUp, Clock3, Download, History, Play, Save, Trash2 } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { ArrowDownUp, Clock3, Download, History, Play, Save, Trash2, Upload } from 'lucide-react'
 import { api } from '../lib/api'
+import { parseTemporalScenarioImport, validateTemporalScenario } from '../lib/temporal'
 import type {
   Architecture,
   State,
@@ -190,6 +191,7 @@ export function TimelineLab({ architecture }: { architecture: Architecture }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [compareLeftId, setCompareLeftId] = useState('')
   const [compareRightId, setCompareRightId] = useState('')
+  const importInput = useRef<HTMLInputElement>(null)
 
   const targetOptions = useMemo(() => getTargetOptions(architecture, targetType), [architecture, targetType])
 
@@ -249,6 +251,19 @@ export function TimelineLab({ architecture }: { architecture: Architecture }) {
       ...additionalFaults,
     ]
     if (plans.length > 250) throw new Error('A timeline can contain at most 250 fault windows in this editor.')
+    const byTarget = new Map<string, PlannedFault[]>()
+    for (const plan of plans) {
+      const key = plan.target_type + '|' + plan.target
+      byTarget.set(key, [...(byTarget.get(key) || []), plan])
+    }
+    for (const windows of byTarget.values()) {
+      windows.sort((left, right) => left.inject_at_ms - right.inject_at_ms)
+      for (let index = 1; index < windows.length; index += 1) {
+        if (windows[index].inject_at_ms <= windows[index - 1].recover_at_ms) {
+          throw new Error('Fault windows for the same target must not overlap or share an event timestamp.')
+        }
+      }
+    }
     const events: TemporalEvent[] = []
     for (const plan of plans) {
       const options = getTargetOptions(architecture, plan.target_type)
@@ -261,6 +276,13 @@ export function TimelineLab({ architecture }: { architecture: Architecture }) {
       }
       events.push(...buildEvents(plan.inject_at_ms, plan.recover_at_ms, plan.target_type, plan.target, plan.state))
     }
+    const regularPoints = Math.floor(durationMs / sampleIntervalMs) + 1
+    const basePoints = regularPoints + (durationMs % sampleIntervalMs === 0 ? 0 : 1)
+    const eventPoints = new Set(events.map((event) => event.at_ms)
+      .filter((at) => at !== durationMs && at % sampleIntervalMs !== 0))
+    if (basePoints + eventPoints.size > 2_000) {
+      throw new Error('The timeline exceeds 2,000 sample points. Increase the sampling interval or shorten its duration.')
+    }
     return {
       version: 1,
       scenario: { id: makeScenarioId(name), name },
@@ -271,40 +293,36 @@ export function TimelineLab({ architecture }: { architecture: Architecture }) {
   }
 
   const applyScenario = (payload: TemporalScenario) => {
-    const injections = payload.events.filter((event) => event.action === 'inject')
-    const toPlan = (inject: TemporalEvent, index: number): PlannedFault => {
-      const recovery = payload.events.find((event) =>
-        event.action === 'recover'
-        && event.target_type === inject.target_type
-        && event.target === inject.target
-        && event.at_ms > inject.at_ms,
-      )
-      return {
-        id: 'loaded-' + index,
-        target_type: inject.target_type,
-        target: inject.target,
-        state: inject.state || 'UNAVAILABLE',
-        inject_at_ms: inject.at_ms,
-        recover_at_ms: recovery?.at_ms ?? Math.min(payload.duration_ms, inject.at_ms + 1),
-      }
-    }
-    const first = injections[0]
+    const validated = validateTemporalScenario(payload, architecture)
+    const [primary, ...additional] = validated.windows
     setScenarioName(payload.scenario.name || payload.scenario.id)
     setDurationMs(payload.duration_ms)
     setSampleIntervalMs(payload.sample_interval_ms)
-    if (first) {
-      const primary = toPlan(first, 0)
+    if (primary) {
       setTargetType(primary.target_type)
       setTarget(primary.target)
       setFaultState(primary.state)
       setInjectAt(primary.inject_at_ms)
       setRecoverAt(primary.recover_at_ms)
-      setAdditionalFaults(injections.slice(1).map((inject, index) => toPlan(inject, index + 1)))
+      setAdditionalFaults(additional)
     } else {
       setAdditionalFaults([])
     }
     setCurrentResult(null)
     setError(null)
+  }
+
+  const importScenarioFile = async (file: File) => {
+    setError(null)
+    setNotice(null)
+    try {
+      if (file.size > 1_000_000) throw new Error('Scenario JSON must be smaller than 1 MB.')
+      const imported = parseTemporalScenarioImport(await file.text(), architecture)
+      applyScenario(imported.payload)
+      setNotice('Imported ' + imported.windows.length + ' fault window(s). Review the timeline, then save or run it.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not import this timeline JSON.')
+    }
   }
 
   const saveScenario = () => {
@@ -484,7 +502,7 @@ export function TimelineLab({ architecture }: { architecture: Architecture }) {
     </div>
 
     <section className="panel timeline-library">
-      <div className="panel-heading"><div><h2><Save size={16} /> Saved scenarios</h2><p>Stored only in this browser. Export them to move them to another device.</p></div><span className="small-chip">{savedScenarios.length}/{MAX_SAVED_SCENARIOS}</span></div>
+      <div className="panel-heading"><div><h2><Save size={16} /> Saved scenarios</h2><p>Stored only in this browser. Export them to move them to another device.</p></div><div className="timeline-list-actions"><span className="small-chip">{savedScenarios.length}/{MAX_SAVED_SCENARIOS}</span><button className="secondary-button" onClick={() => importInput.current?.click()}><Upload size={14} /> Import JSON</button><input ref={importInput} className="timeline-file-input" type="file" accept=".json,application/json" aria-label="Import a timeline scenario JSON file" onChange={(event) => { const selected = event.target.files?.[0]; if (selected) void importScenarioFile(selected); event.target.value = '' }} /></div></div>
       {savedScenarios.length === 0 ? <p className="muted">No saved scenarios yet.</p> : <div className="timeline-list">{savedScenarios.map((entry) => <div className="timeline-list-row" key={entry.id}><div><strong>{entry.name}</strong><small>{formatTime(entry.created_at)} · {entry.payload.events.length} events</small></div><div className="timeline-list-actions"><button className="text-button" onClick={() => applyScenario(entry.payload)}>Load</button><button className="text-button" onClick={() => void runScenario(entry.payload)}><Play size={13} /> Run</button><button className="icon-button" aria-label={'Export ' + entry.name} onClick={() => downloadJson(entry.payload.scenario.id + '.json', entry.payload)}><Download size={14} /></button><button className="icon-button danger-icon" aria-label={'Delete ' + entry.name} onClick={() => deleteSavedScenario(entry.id)}><Trash2 size={14} /></button></div></div>)}</div>}
     </section>
 
