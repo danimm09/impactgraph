@@ -36,7 +36,8 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 - [x] Failure-domain hierarchy editor with parent-cycle protection, component membership assignment, local draft persistence, JSON import/export, and draft analysis/simulation API endpoints.
 - [x] Bounded eight-entry LRU caches for draft analysis results and simulation-engine indexes, keyed by canonical serialized architecture content.
 - [ ] Incremental/partial graph recomputation keyed by architecture and scenario deltas (current caches reuse complete results/indexes; they do not recompute changed subgraphs).
-- [ ] Runtime observation adapters with bounded time-window evidence.
+- [x] Read-only Prometheus text snapshot adapter with explicit metric/label mapping, freshness/conflict handling, and observed-state simulation baselines.
+- [ ] Live metric scraping/stream adapters and multi-snapshot time-window evidence (the current adapter never connects to or polls a Prometheus server).
 - [x] Bounded deterministic discrete-event fault/recovery timeline with dependency-edge injection, event-boundary sampling, and exact state dwell-time accounting.
 - [ ] Extend the temporal engine with retry and circuit-breaker policies, latency/throughput/capacity models, and queue dynamics.
 - [ ] Reproducible user-supplied Monte Carlo distributions without universal probability claims.
