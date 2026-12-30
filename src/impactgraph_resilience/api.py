@@ -7,6 +7,7 @@ also require a bearer token.
 from __future__ import annotations
 
 import asyncio
+import json
 import secrets
 from functools import lru_cache
 from pathlib import Path
@@ -146,6 +147,28 @@ class BearerTokenMiddleware:
         await self.app(scope, receive, send)
 
 
+def _architecture_cache_key(architecture: Architecture) -> str:
+    """Canonical serialized model key used by the bounded draft caches."""
+    return json.dumps(
+        architecture.model_dump(mode="json", exclude_none=False),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+@lru_cache(maxsize=8)
+def _cached_draft_analysis(architecture_json: str) -> dict[str, Any]:
+    architecture = Architecture.model_validate_json(architecture_json)
+    return analyze_architecture(architecture)
+
+
+@lru_cache(maxsize=8)
+def _cached_draft_simulation_engine(architecture_json: str) -> SimulationEngine:
+    architecture = Architecture.model_validate_json(architecture_json)
+    return SimulationEngine(architecture)
+
+
 def _check_architecture_limits(architecture: Architecture, *, label: str = "Architecture") -> None:
     component_count = len(architecture.components)
     group_count = len(architecture.dependency_groups)
@@ -209,7 +232,7 @@ def create_app(model_path: str | Path, *, api_token: str | None = None) -> FastA
     def analyze_model(payload: Architecture) -> dict[str, Any]:
         _check_architecture_limits(payload, label="Submitted architecture")
         try:
-            return analyze_architecture(payload)
+            return _cached_draft_analysis(_architecture_cache_key(payload))
         except (SimulationError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -219,7 +242,8 @@ def create_app(model_path: str | Path, *, api_token: str | None = None) -> FastA
         if len(payload.scenario.faults) > MAX_API_SCENARIO_FAULTS:
             raise HTTPException(status_code=413, detail=f"Scenario exceeds {MAX_API_SCENARIO_FAULTS} faults.")
         try:
-            return SimulationEngine(payload.architecture).run(payload.scenario).to_dict()
+            engine = _cached_draft_simulation_engine(_architecture_cache_key(payload.architecture))
+            return engine.run(payload.scenario).to_dict()
         except SimulationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
