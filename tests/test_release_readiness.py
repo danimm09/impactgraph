@@ -136,3 +136,29 @@ def test_frontend_package_version_matches_python_distribution_version():
     else:
         expected = __version__
     assert package["version"] == expected
+
+
+def test_authoritative_1_0_checklist_is_included_in_source_distribution():
+    root = Path(__file__).resolve().parents[1]
+    checklist = root / "RELEASE_CHECKLIST_1.0.0.md"
+    manifest = (root / "MANIFEST.in").read_text(encoding="utf-8").splitlines()
+    verifier = (root / "scripts/verify_distributions.py").read_text(encoding="utf-8")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    roadmap = (root / "ROADMAP.md").read_text(encoding="utf-8")
+
+    assert checklist.is_file()
+    assert "include RELEASE_CHECKLIST_1.0.0.md" in manifest
+    assert '"RELEASE_CHECKLIST_1.0.0.md"' in verifier
+    assert "RELEASE_CHECKLIST_1.0.0.md" in readme
+    assert "RELEASE_CHECKLIST_1.0.0.md" in roadmap
+
+
+def test_release_workflow_requires_main_ancestry_and_checks_web_archive():
+    root = Path(__file__).resolve().parents[1]
+    workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
+
+    assert "fetch-depth: 0" in workflow
+    assert "git merge-base --is-ancestor" in workflow
+    assert "tar -tzf" in workflow
+    assert "sha256sum" in workflow
+

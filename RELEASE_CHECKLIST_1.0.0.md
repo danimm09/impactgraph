@@ -34,6 +34,7 @@ item is verified on the exact commit proposed for release.
       installation/CLI smoke tests.
 - [ ] Web workbench archive is built from the same tag and passes import, tests,
       type-check, and production build.
+- [ ] Release workflow requires the tagged commit to be reachable from `main`, validates the workbench archive contents, and attaches SHA-256 checksums for all distributions.
 - [ ] A reviewer who did not implement the core engine reviews propagation
       semantics, domain correlation, edge faults, temporal ordering, incomplete
       cut-set results, and Monte Carlo transition/sampling/confidence-interval
