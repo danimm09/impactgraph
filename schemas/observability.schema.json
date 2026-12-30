@@ -11,6 +11,7 @@
     }
   },
   "additionalProperties": false,
+  "description": "Explicit metric-to-component state mapping.",
   "properties": {
     "component_label": {
       "default": "impactgraph_component_id",
