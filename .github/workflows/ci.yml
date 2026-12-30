@@ -54,6 +54,17 @@ jobs:
       - name: Build Python distributions
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: uv build
+      - name: Verify wheel and source distribution contents
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: uv run python scripts/verify_distributions.py dist/
+      - name: Smoke-test installed wheel outside the source tree
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: |
+          python -m venv .dist-venv
+          uv pip install --python .dist-venv/bin/python dist/*.whl
+          .dist-venv/bin/impactgraph --version
+          .dist-venv/bin/impactgraph example --output "${RUNNER_TEMP}/impactgraph-wheel-example"
+          .dist-venv/bin/impactgraph validate "${RUNNER_TEMP}/impactgraph-wheel-example/impactgraph.yaml"
 
   frontend:
     runs-on: ubuntu-latest

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from pathlib import Path
+
+import yaml
 from fastapi.testclient import TestClient
 
 from impactgraph_resilience import __version__
@@ -47,10 +50,13 @@ def test_api_health_version_matches_installed_package_version():
 
 
 def create_app_from_model():
-    from pathlib import Path
-
     root = Path(__file__).resolve().parents[1]
     return create_app(root / "examples/ecommerce/impactgraph.yaml")
+
+
+def test_citation_metadata_version_matches_package_version():
+    citation = yaml.safe_load((Path(__file__).resolve().parents[1] / "CITATION.cff").read_text(encoding="utf-8"))
+    assert citation["version"] == __version__
 
 
 def test_diff_does_not_compare_failure_domain_present_only_in_after_architecture():

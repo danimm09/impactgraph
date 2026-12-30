@@ -63,34 +63,22 @@ jobs:
         run: uv run python scripts/generate_schemas.py --check
       - name: Build Python distributions
         run: uv build
-      - name: Verify packaged resources
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-
-          wheels = list(Path("dist").glob("*.whl"))
-          if len(wheels) != 1:
-              raise SystemExit(f"Expected exactly one wheel, found {len(wheels)}")
-          with ZipFile(wheels[0]) as archive:
-              names = set(archive.namelist())
-          required = [
-              "impactgraph_resilience/resources/examples/ecommerce/impactgraph.yaml",
-              "impactgraph_resilience/resources/schemas/architecture.schema.json",
-              "impactgraph_resilience/resources/schemas/resilience.schema.json",
-              "impactgraph_resilience/resources/schemas/scenario.schema.json",
-          ]
-          missing = [item for item in required if item not in names]
-          if missing:
-              raise SystemExit(f"Wheel is missing bundled resources: {missing}")
-          PY
+      - name: Verify wheel and source distribution contents
+        run: uv run python scripts/verify_distributions.py dist/
       - name: Smoke-test installed wheel outside the source tree
         run: |
-          python -m venv .release-venv
-          .release-venv/bin/python -m pip install dist/*.whl
-          .release-venv/bin/impactgraph --version
-          .release-venv/bin/impactgraph example --output "${RUNNER_TEMP}/impactgraph-example"
-          .release-venv/bin/impactgraph validate "${RUNNER_TEMP}/impactgraph-example/impactgraph.yaml"
+          python -m venv .release-wheel-venv
+          uv pip install --python .release-wheel-venv/bin/python dist/*.whl
+          .release-wheel-venv/bin/impactgraph --version
+          .release-wheel-venv/bin/impactgraph example --output "${RUNNER_TEMP}/impactgraph-wheel-example"
+          .release-wheel-venv/bin/impactgraph validate "${RUNNER_TEMP}/impactgraph-wheel-example/impactgraph.yaml"
+      - name: Smoke-test installed source distribution outside the source tree
+        run: |
+          python -m venv .release-sdist-venv
+          uv pip install --python .release-sdist-venv/bin/python dist/*.tar.gz
+          .release-sdist-venv/bin/impactgraph --version
+          .release-sdist-venv/bin/impactgraph example --output "${RUNNER_TEMP}/impactgraph-sdist-example"
+          .release-sdist-venv/bin/impactgraph validate "${RUNNER_TEMP}/impactgraph-sdist-example/impactgraph.yaml"
       - name: Require a lockfile for reproducible frontend release builds
         run: test -f web/package-lock.json
       - uses: actions/setup-node@v7.2.0
