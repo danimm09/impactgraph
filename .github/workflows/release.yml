@@ -41,7 +41,7 @@ jobs:
               raise SystemExit(f"Tag {actual!r} does not match package version {expected!r}")
           PY
       - name: Install project and release dependencies
-        run: uv sync --extra web --extra dev
+        run: uv sync --locked --extra web --extra dev
       - name: Verify installed module version
         run: |
           uv run python - <<'PY'
