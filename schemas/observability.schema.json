@@ -15,16 +15,19 @@
   "properties": {
     "component_label": {
       "default": "impactgraph_component_id",
+      "maxLength": 128,
       "title": "Component Label",
       "type": "string"
     },
     "state_metric_name": {
       "default": "impactgraph_component_state",
+      "maxLength": 256,
       "title": "State Metric Name",
       "type": "string"
     },
     "availability_metric_name": {
       "default": "up",
+      "maxLength": 256,
       "title": "Availability Metric Name",
       "type": "string"
     },
@@ -44,6 +47,7 @@
         "1": "DEGRADED",
         "2": "UNAVAILABLE"
       },
+      "maxProperties": 100,
       "title": "State Values",
       "type": "object"
     }
