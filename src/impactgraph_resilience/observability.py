@@ -91,6 +91,7 @@ class PrometheusObservationReport(StrictModel):
     snapshot_time_ms: int
     sample_count: int
     components_observed: int
+    samples_missing_component_label: int = 0
     components: dict[str, ComponentObservation]
     stale_components: list[str]
     ambiguous_components: list[str]
@@ -213,6 +214,7 @@ def observe_prometheus_snapshot(
     component_ids = {component.id for component in architecture.components}
     candidates: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
     unmapped: set[str] = set()
+    missing_component_label = 0
 
     wanted_metrics = {
         selected_mapping.state_metric_name,
@@ -223,6 +225,7 @@ def observe_prometheus_snapshot(
             continue
         component_id = sample["labels"].get(selected_mapping.component_label)
         if not component_id:
+            missing_component_label += 1
             continue
         if component_id not in component_ids:
             unmapped.add(component_id)
@@ -291,6 +294,10 @@ def observe_prometheus_snapshot(
     ]
     if unmapped:
         warnings.append("Some metric samples referenced component IDs not present in the submitted architecture.")
+    if missing_component_label:
+        warnings.append(
+            f"{missing_component_label} relevant sample(s) did not include the configured component label and were ignored."
+        )
     if ambiguous:
         warnings.append("Some components had conflicting or future-dated samples at the newest timestamp; no state was applied.")
     if stale:
@@ -302,6 +309,7 @@ def observe_prometheus_snapshot(
         snapshot_time_ms=observed_at_ms,
         sample_count=len(samples),
         components_observed=len(observed),
+        samples_missing_component_label=missing_component_label,
         components=observed,
         stale_components=sorted(stale),
         ambiguous_components=sorted(ambiguous),
