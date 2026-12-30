@@ -30,8 +30,8 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 
 ## Future work
 
-- [ ] Scenario editor with save/export flow in the web UI.
-- [ ] Local simulation history and comparison of saved runs.
+- [x] Timeline scenario editor with multiple fault windows, local save/load, JSON import/export, and bounded local run history.
+- [x] Comparison of saved timeline runs with per-component state-duration deltas and architecture-snapshot compatibility checks.
 - [ ] Graph clustering, minimap, path highlighting, and large-graph viewport controls.
 - [ ] Failure-domain hierarchy editor in the web workbench (CLI/API timeline engine supports explicit dependency-edge faults).
 - [ ] Incremental analysis cache keyed by architecture/scenario hashes.
@@ -40,6 +40,6 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 - [ ] Extend the temporal engine with retry and circuit-breaker policies, latency/throughput/capacity models, and queue dynamics.
 - [ ] Reproducible user-supplied Monte Carlo distributions without universal probability claims.
 - [ ] Stable public API and compatibility policy.
-- [ ] Complete cross-platform CI validation on Ubuntu, Windows, and macOS with Python 3.11–3.13 (macOS 3.13 is still queued on the current candidate); an independent semantics/security review also remains required for v1.0.
+- [ ] Complete cross-platform CI validation on Ubuntu, Windows, and macOS with Python 3.11–3.13 on the final release candidate; an independent semantics/security review also remains required for v1.0.
 - [x] Reproducible frontend lockfile and locked CI installation.
 - [ ] Publish a separately versioned web distribution.
