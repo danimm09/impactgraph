@@ -43,6 +43,12 @@ class DiffRequest(BaseModel):
     after: Architecture
 
 
+class ModelSimulationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    architecture: Architecture
+    scenario: Scenario
+
+
 class RequestGuardMiddleware:
     """Bound request body size, body read time, and expensive request concurrency."""
 
@@ -57,7 +63,7 @@ class RequestGuardMiddleware:
             return
 
         path = str(scope.get("path", ""))
-        expensive = path in {"/api/v1/analysis", "/api/v1/simulate", "/api/v1/simulate/temporal", "/api/v1/diff", "/api/v1/cut-sets"}
+        expensive = path in {"/api/v1/analysis", "/api/v1/analysis/model", "/api/v1/simulate", "/api/v1/simulate/model", "/api/v1/simulate/temporal", "/api/v1/diff", "/api/v1/cut-sets"}
         if expensive:
             async with self.lock:
                 if self.active_expensive >= MAX_CONCURRENT_EXPENSIVE_REQUESTS:
@@ -198,6 +204,24 @@ def create_app(model_path: str | Path, *, api_token: str | None = None) -> FastA
     @app.get("/api/v1/analysis")
     def get_analysis() -> dict[str, Any]:
         return analysis_snapshot()
+
+    @app.post("/api/v1/analysis/model")
+    def analyze_model(payload: Architecture) -> dict[str, Any]:
+        _check_architecture_limits(payload, label="Submitted architecture")
+        try:
+            return analyze_architecture(payload)
+        except (SimulationError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/simulate/model")
+    def simulate_model(payload: ModelSimulationRequest) -> dict[str, Any]:
+        _check_architecture_limits(payload.architecture, label="Submitted architecture")
+        if len(payload.scenario.faults) > MAX_API_SCENARIO_FAULTS:
+            raise HTTPException(status_code=413, detail=f"Scenario exceeds {MAX_API_SCENARIO_FAULTS} faults.")
+        try:
+            return SimulationEngine(payload.architecture).run(payload.scenario).to_dict()
+        except SimulationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/api/v1/simulate")
     def simulate(payload: Scenario) -> dict[str, Any]:
