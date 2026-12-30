@@ -35,8 +35,11 @@ def evaluate_contracts(
             simulation = engine.run(scenarios[scenario_id])
             assertions: list[dict[str, Any]] = []
 
-            def add_assertion(name: str, expected: Any, actual: Any, passed: bool, subject: str | None = None) -> None:
-                assertions.append({
+            def add_assertion(
+                name: str, expected: Any, actual: Any, passed: bool,
+                subject: str | None = None, _assertions: list[dict[str, Any]] = assertions,
+            ) -> None:
+                _assertions.append({
                     "assertion": name,
                     "subject": subject,
                     "expected": expected,
