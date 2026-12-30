@@ -102,7 +102,7 @@ describe('temporal scenario import', () => {
       ],
     }, architecture)).toThrow('Only one event per target')
     expect(() => validateTemporalScenario({
-      ...base, sample_interval_ms: 1, events: [],
+      ...base, duration_ms: 10_000, sample_interval_ms: 1, events: [],
     }, architecture)).toThrow('2,000 sample points')
     expect(() => validateTemporalScenario({
       ...base, scenario: { id: 'bad', extra: 'field' }, events: [],
