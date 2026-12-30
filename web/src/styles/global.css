@@ -465,3 +465,38 @@ h2 { font: 650 13px Inter, ui-sans-serif, sans-serif; margin-bottom: 5px; color:
 .domain-editor .domain-create > label, .domain-editor .domain-membership > label { display: grid; gap: 6px; color: #aab8cc; font-size: 10px; }
 .domain-editor .domain-create > label select, .domain-editor .domain-membership > label select { width: 100%; }
 @media (max-width: 560px) { .domain-component-row { grid-template-columns: 1fr; } }
+
+
+/* Monte Carlo availability workbench */
+.domain-monte-carlo { display: grid; gap: 12px; padding: 17px; }
+.domain-mc-controls { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
+.domain-mc-controls label, .domain-system-targets, .domain-mc-profile-create label, .domain-mc-profiles label {
+  display: grid; gap: 5px; color: #aab8cc; font-size: 10px; min-width: 0;
+}
+.domain-mc-controls input, .domain-system-targets input, .domain-mc-profile-create input, .domain-mc-profile-create select, .domain-mc-profiles input {
+  min-width: 0; width: 100%; min-height: 36px; box-sizing: border-box;
+  border: 1px solid #34445f; border-radius: 7px; padding: 8px 10px;
+  background: #101a2a; color: #e2eaf5; font: 10px Inter, system-ui, sans-serif;
+}
+.domain-mc-profile-create { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) auto; align-items: end; gap: 9px; }
+.domain-mc-profiles { display: grid; gap: 7px; border-top: 1px solid #27364d; padding-top: 11px; }
+.domain-mc-profiles > strong, .domain-mc-table > strong { color: #dce7f5; font-size: 10px; }
+.domain-mc-profiles > div { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,.8fr) minmax(0,.8fr) auto; gap: 8px; align-items: end; padding: 7px 0; border-top: 1px solid #22334a; }
+.domain-mc-profiles > div > span { color: #e2eaf5; font-size: 10px; align-self: center; overflow-wrap: anywhere; }
+.domain-mc-report { display: grid; gap: 9px; padding-top: 11px; border-top: 1px solid #27364d; }
+.domain-mc-system { display: grid; gap: 4px; background: #132238; border: 1px solid #2b3d58; border-radius: 8px; padding: 12px; }
+.domain-mc-system span { color: #9db0c7; font-size: 10px; }
+.domain-mc-system strong { color: #7dd3c7; font-size: 24px; font-variant-numeric: tabular-nums; }
+.domain-mc-system small { color: #8d9eb4; font-size: 9px; }
+.domain-mc-table { display: grid; gap: 6px; }
+.domain-mc-table > div { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1.7fr); gap: 8px; align-items: center; padding: 7px 8px; background: #132238; border: 1px solid #2b3d58; border-radius: 6px; font-size: 10px; }
+.domain-mc-table > div span { color: #e2eaf5; overflow-wrap: anywhere; }
+.domain-mc-table > div strong { color: #7dd3c7; font-size: 10px; }
+.domain-mc-table > div small { color: #8598b2; text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .domain-mc-controls { grid-template-columns: repeat(2,minmax(0,1fr)); } .domain-mc-profile-create { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 560px) {
+  .domain-mc-controls, .domain-mc-profile-create { grid-template-columns: 1fr; }
+  .domain-mc-profiles > div, .domain-mc-table > div { grid-template-columns: minmax(0,1fr) auto; }
+  .domain-mc-profiles > div label { grid-column: span 1; }
+  .domain-mc-table > div small { grid-column: 1 / -1; text-align: left; }
+}
