@@ -1,0 +1,33 @@
+# Release checklist — ImpactGraph Resilience 0.3.0a3
+
+Current candidate: `0.3.0a3` in both `pyproject.toml` and `impactgraph_resilience.__version__`.
+
+**Release state:** public source repository; no GitHub Release or PyPI publication has been created.
+
+## Verified on the review branch
+
+- [x] Python CI passes on Python 3.11, 3.12, and 3.13.
+- [x] Python coverage gate, Ruff, dependency audit, and generated-schema verification pass.
+- [x] Frontend tests, TypeScript type-check, and production build pass on the review branch.
+- [x] Package metadata and module version match; CI enforces this invariant.
+- [x] The review branch is based directly on `main` and has no behind commits.
+
+## Required before release
+
+- [ ] Review and merge [PR #18](https://github.com/danimm09/impactgraph/pull/18) into `main` while all checks are green.
+- [ ] Generate and commit `web/package-lock.json` using Node.js 22 and npm 10+; do not hand-write or fabricate transitive dependency resolutions.
+- [ ] Run `npm ci`, `npm test`, `npm run typecheck`, and `npm run build` from the committed lockfile.
+- [ ] Confirm the exact release commit passes the Python and frontend CI workflows.
+- [ ] Review the built wheel and source distribution; confirm packaged examples and all JSON schemas are present.
+- [ ] Review the GitHub Release notes and ensure the alpha limitations remain explicit.
+
+## First GitHub alpha release
+
+Only after every required item above is complete:
+
+1. Confirm `pyproject.toml` and `impactgraph_resilience.__version__` both say `0.3.0a3`.
+2. Create and push the annotated tag `v0.3.0a3`.
+3. Let `.github/workflows/release.yml` run the test suite, dependency audit, schema check, wheel smoke test, locked frontend build, and resource verification.
+4. Review the GitHub prerelease and attached Python distributions.
+
+The release workflow deliberately fails closed until `web/package-lock.json` exists. ImpactGraph remains an alpha, model-based architecture analysis tool: it does not observe production, execute chaos experiments, or infer real-world failure probabilities.
