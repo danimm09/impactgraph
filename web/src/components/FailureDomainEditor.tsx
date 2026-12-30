@@ -71,7 +71,7 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
   const [newComponentId, setNewComponentId] = useState('')
   const [newComponentName, setNewComponentName] = useState('')
   const [newComponentKind, setNewComponentKind] = useState('service')
-  const [newComponentCriticality, setNewComponentCriticality] = useState('standard')
+  const [newComponentCriticality, setNewComponentCriticality] = useState('medium')
   const [newComponentInitialState, setNewComponentInitialState] = useState<State>('HEALTHY')
   const [selectedGroupId, setSelectedGroupId] = useState(draft.dependency_groups[0]?.id || '')
   const [newGroupId, setNewGroupId] = useState('')
@@ -427,7 +427,7 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
           <label>Name<input value={selectedComponent.name || ''} maxLength={200} onChange={(event) => updateComponent(selectedComponent.id, { name: event.target.value || undefined })} /></label>
           <div className="domain-component-row">
             <label>Kind<input value={selectedComponent.kind} maxLength={64} onChange={(event) => updateComponent(selectedComponent.id, { kind: event.target.value as DraftComponent['kind'] })} /></label>
-            <label>Criticality<input value={selectedComponent.criticality || 'standard'} maxLength={32} onChange={(event) => updateComponent(selectedComponent.id, { criticality: event.target.value as DraftComponent['criticality'] })} /></label>
+            <label>Criticality<input value={selectedComponent.criticality || 'medium'} maxLength={32} onChange={(event) => updateComponent(selectedComponent.id, { criticality: event.target.value as DraftComponent['criticality'] })} /></label>
             <label>Initial state<select value={selectedComponent.initial_state || 'HEALTHY'} onChange={(event) => updateComponent(selectedComponent.id, { initial_state: event.target.value as State })}><option value="HEALTHY">HEALTHY</option><option value="DEGRADED">DEGRADED</option><option value="UNAVAILABLE">UNAVAILABLE</option></select></label>
           </div>
           <button className="text-button danger-text" onClick={() => deleteComponent(selectedComponent.id)}><Trash2 size={13} /> Delete selected component</button>
