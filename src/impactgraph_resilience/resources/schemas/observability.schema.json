@@ -11,7 +11,6 @@
     }
   },
   "additionalProperties": false,
-  "description": "Explicit metric-to-component state mapping for a local Prometheus text snapshot.",
   "properties": {
     "component_label": {
       "default": "impactgraph_component_id",
@@ -41,11 +40,6 @@
     "state_values": {
       "additionalProperties": {
         "$ref": "#/$defs/State"
-      },
-      "default": {
-        "0": "HEALTHY",
-        "1": "DEGRADED",
-        "2": "UNAVAILABLE"
       },
       "maxProperties": 100,
       "title": "State Values",
