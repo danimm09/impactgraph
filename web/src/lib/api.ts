@@ -60,10 +60,16 @@ export const api = {
   health: (signal?: AbortSignal) => request<{ status: string; service: string; version: string }>('/api/v1/health', { signal }),
   architecture: (signal?: AbortSignal) => request<Architecture>('/api/v1/architecture', { signal }),
   analysis: (signal?: AbortSignal) => request<Analysis>('/api/v1/analysis', { signal }),
+  analyzeModel: (architecture: Architecture, signal?: AbortSignal) => request<Analysis>('/api/v1/analysis/model', {
+    method: 'POST', body: JSON.stringify(architecture), signal,
+  }, 60_000),
   component: (id: string, signal?: AbortSignal) => request<Record<string, unknown>>(`/api/v1/components/${encodeURIComponent(id)}`, { signal }),
   simulate: (payload: unknown, signal?: AbortSignal) => request<SimulationResult>('/api/v1/simulate', {
     method: 'POST', body: JSON.stringify(payload), signal,
   }, 30_000),
+  simulateModel: (architecture: Architecture, scenario: unknown, signal?: AbortSignal) => request<SimulationResult>('/api/v1/simulate/model', {
+    method: 'POST', body: JSON.stringify({ architecture, scenario }), signal,
+  }, 60_000),
   temporalSimulate: (payload: TemporalScenario, signal?: AbortSignal) => request<TemporalSimulationResult>('/api/v1/simulate/temporal', {
     method: 'POST', body: JSON.stringify(payload), signal,
   }, 60_000),
