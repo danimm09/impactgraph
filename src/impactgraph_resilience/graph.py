@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from collections import defaultdict, deque
 
-from .models import Architecture
 from .indexing import ArchitectureIndex
+from .models import Architecture
 
 
 def provider_to_consumers(architecture: Architecture) -> dict[str, list[str]]:
@@ -121,7 +121,7 @@ def topological_providers_first(
     nodes = sorted(graph_index.components)
     consumers_by_provider = graph_index.consumers_by_provider
     indegree = {node: 0 for node in nodes}
-    for provider, consumers in consumers_by_provider.items():
+    for _provider, consumers in consumers_by_provider.items():
         for consumer in consumers:
             indegree[consumer] += 1
     ready = deque(node for node in nodes if indegree[node] == 0)
