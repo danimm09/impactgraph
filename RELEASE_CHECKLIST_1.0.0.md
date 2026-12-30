@@ -18,6 +18,7 @@ item is verified on the exact commit proposed for release.
       editor, timeline lab, local history, import/export, comparison, and
       graph navigation.
 - [x] Local API routes for server architecture and client-supplied drafts.
+- [x] Prometheus text snapshot import, explicit metric/state mapping, local workbench review, and observed-state CLI/API simulation baselines; no live scraping.
 - [x] Generated schemas, CLI, wheel/sdist, and versioned web archive in release pipeline.
 - [ ] Confirm every advertised capability is documented and independently smoke-tested.
 
