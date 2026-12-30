@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact Python package version from pyproject.toml (without the leading v)."
+        required: true
+        default: "0.3.0a3"
+        type: string
 
 permissions:
   contents: read
@@ -27,7 +34,9 @@ jobs:
           python-version: "3.12"
       - name: Verify tag matches package version
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_REF: ${{ github.ref }}
         run: |
           python - <<'PY'
           import os
@@ -37,8 +46,13 @@ jobs:
           version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
           expected = f"v{version}"
           actual = os.environ["RELEASE_TAG"]
+          event = os.environ["RELEASE_EVENT"]
+          ref = os.environ["RELEASE_REF"]
           if actual != expected:
-              raise SystemExit(f"Tag {actual!r} does not match package version {expected!r}")
+              raise SystemExit(f"Release tag {actual!r} does not match package version {expected!r}")
+          if event == "workflow_dispatch" and ref != "refs/heads/main":
+              raise SystemExit("Manual alpha releases must be dispatched from the main branch.")
+          print(f"Release candidate validated: {actual} from {ref}")
           PY
       - name: Install project and release dependencies
         run: uv sync --locked --extra web --extra dev
@@ -122,10 +136,24 @@ jobs:
       - name: Publish verified artifacts
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          RELEASE_EVENT: ${{ github.event_name }}
+          RELEASE_TARGET: ${{ github.sha }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --title "ImpactGraph Resilience $GITHUB_REF_NAME — Alpha" \
-            --prerelease \
-            --generate-notes \
-            --verify-tag \
-            --latest=false
+          if [ "$RELEASE_EVENT" = "workflow_dispatch" ]; then
+            # The manual path creates the version tag only after every build and verification step passed.
+            gh release create "$RELEASE_TAG" dist/* \
+              --target "$RELEASE_TARGET" \
+              --title "ImpactGraph Resilience $RELEASE_TAG — Alpha" \
+              --prerelease \
+              --generate-notes \
+              --latest=false
+          else
+            # Tag-triggered releases must use the tag that started this workflow.
+            gh release create "$RELEASE_TAG" dist/* \
+              --title "ImpactGraph Resilience $RELEASE_TAG — Alpha" \
+              --prerelease \
+              --generate-notes \
+              --verify-tag \
+              --latest=false
+          fi

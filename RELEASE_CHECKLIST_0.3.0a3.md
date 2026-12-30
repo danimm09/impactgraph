@@ -2,7 +2,7 @@
 
 Current candidate: `0.3.0a3` in `pyproject.toml`, `impactgraph_resilience.__version__`, and `CITATION.cff`.
 
-**Release state:** public source repository; no GitHub Release or PyPI publication has been created.
+**Release state:** public alpha source repository; no GitHub Release or PyPI publication has been created. The workflow supports a manual, validated GitHub prerelease from `main`.
 
 ## Verified on the review branch
 
@@ -23,13 +23,19 @@ Current candidate: `0.3.0a3` in `pyproject.toml`, `impactgraph_resilience.__vers
 - [ ] Re-run wheel and source distribution resource checks and isolated smoke tests on the latest candidate commit.
 - [ ] Review the GitHub Release notes and ensure the alpha limitations remain explicit.
 
+## Repository governance — required before calling the project fully hardened
+
+- [ ] Protect `main`: require pull requests, prevent force-pushes/deletion, and require the ten CI checks (the nine Python OS/version matrix checks plus `frontend`).
+- [ ] Verify/enable GitHub private vulnerability reporting and update `SECURITY.md` with the supported private contact path.
+- [ ] Obtain an independent semantics/security review. The CI matrix is not a substitute for review.
+
 ## First GitHub alpha release
 
-Only after every required item above is complete:
+Only after every release item above is complete and the stabilization PR has been merged:
 
 1. Confirm `pyproject.toml`, `impactgraph_resilience.__version__`, and `CITATION.cff` all say `0.3.0a3`.
-2. Create and push the annotated tag `v0.3.0a3`.
-3. Let `.github/workflows/release.yml` run the test suite, dependency audit, schema check, wheel+sdist verification, isolated install smoke tests, and locked frontend build.
-4. Review the GitHub prerelease and attached Python distributions.
+2. Open **Actions → Build and publish ImpactGraph release → Run workflow** on `main`, and enter `0.3.0a3` as the version.
+3. The workflow re-runs Python tests, lint, dependency audits, schema checks, wheel+sdist verification, isolated install smoke tests, and the locked frontend build. Only after these checks pass does it create tag `v0.3.0a3` and publish a GitHub prerelease with both Python artifacts.
+4. Review the GitHub prerelease and attached distributions.
 
 The release workflow requires the committed `uv.lock` and `web/package-lock.json`, uses `uv sync --locked` and `npm ci`, checks Python/npm dependency advisories, and rebuilds both distributions from their committed dependency graphs. ImpactGraph remains an alpha, model-based architecture analysis tool: it does not observe production, execute chaos experiments, or infer real-world failure probabilities.
