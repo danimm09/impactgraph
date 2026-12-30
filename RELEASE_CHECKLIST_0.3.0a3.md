@@ -6,7 +6,7 @@ Current candidate: `0.3.0a3` in `pyproject.toml`, `impactgraph_resilience.__vers
 
 ## Verified on the review branch
 
-- [x] Python CI passes on Python 3.11, 3.12, and 3.13 across Ubuntu, Windows, and macOS (one macOS 3.11 runner attempt was cancelled before producing job steps; rerun required before release sign-off).
+- [x] Ubuntu and Windows CI pass on Python 3.11, 3.12, and 3.13; macOS 3.12 and 3.13 pass. macOS 3.11 still needs a non-cancelled run before release sign-off.
 - [x] Python coverage gate, Ruff, dependency audit, and generated-schema verification pass.
 - [x] Frontend tests, TypeScript type-check, and production build pass on the review branch head.
 - [x] Lazy-load the graph explorer and split Cytoscape; verified production entry chunk is 193.62 kB (58.53 kB gzip), with the graph engine in a separate on-demand chunk.
