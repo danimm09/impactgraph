@@ -24,6 +24,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package.json
+      - name: Pin npm 11 for reproducible lockfile resolution
+        run: npm install --global npm@11.21.3
       - name: Regenerate lockfile from package manifest
         working-directory: web
         run: |
