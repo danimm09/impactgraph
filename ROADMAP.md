@@ -40,7 +40,7 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 - [x] Bounded deterministic discrete-event fault/recovery timeline with dependency-edge injection, event-boundary sampling, and exact state dwell-time accounting.
 - [ ] Extend the temporal engine with retry and circuit-breaker policies, latency/throughput/capacity models, and queue dynamics.
 - [ ] Reproducible user-supplied Monte Carlo distributions without universal probability claims.
-- [ ] Stable public API and compatibility policy.
+- [x] Versioned /api/v1 routes and a documented compatibility/deprecation policy for the 1.x line; final stable behavior remains gated on cross-platform and independent review.
 - [ ] Complete cross-platform CI validation on Ubuntu, Windows, and macOS with Python 3.11–3.13 on the final release candidate; an independent semantics/security review also remains required for v1.0.
 - [x] Reproducible frontend lockfile and locked CI installation.
-- [ ] Publish a separately versioned web distribution.
+- [x] Release workflow builds and attaches a separately versioned web workbench archive alongside the Python wheel and source distribution; actual 1.0 publication remains gated below.
