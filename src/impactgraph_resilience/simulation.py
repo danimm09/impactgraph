@@ -241,19 +241,19 @@ class SimulationEngine:
             declared_state = declared_states[component_id]
             root_id = f"observation:component:{component_id}"
             event_id = f"observation-event:component:{component_id}"
-                trace.append(PropagationEvent(
-                    event_id=event_id,
-                    iteration=0,
-                    component=component_id,
-                    previous_state=declared_state.name,
-                    new_state=observed_state.name,
-                    dependency_group=None,
-                    providers=(),
-                    policy="observed_baseline",
-                    explanation="Component baseline state supplied by an explicit external observation snapshot.",
-                    root_fault_ids=(root_id,) if observed_state != State.HEALTHY else (),
-                    contribution_state=observed_state.name,
-                ))
+            trace.append(PropagationEvent(
+                event_id=event_id,
+                iteration=0,
+                component=component_id,
+                previous_state=declared_state.name,
+                new_state=observed_state.name,
+                dependency_group=None,
+                providers=(),
+                policy="observed_baseline",
+                explanation="Component baseline state supplied by an explicit external observation snapshot.",
+                root_fault_ids=(root_id,) if observed_state != State.HEALTHY else (),
+                contribution_state=observed_state.name,
+            ))
             event_ids_by_component[component_id].append(event_id)
             if observed_state != State.HEALTHY:
                 roots_by_component[component_id].add(root_id)
