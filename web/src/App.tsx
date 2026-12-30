@@ -2,10 +2,11 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Boxes, CheckCircle2,
-  ChevronRight, CircleDot, FileWarning, GitBranch, GitCompare, Layers3, Network,
+  ChevronRight, CircleDot, Clock3, FileWarning, GitBranch, GitCompare, Layers3, Network,
   Play, RefreshCw, ShieldCheck, Siren, TerminalSquare, XCircle,
 } from 'lucide-react'
 import { StatePill } from './components/StatePill'
+import { TimelineLab } from './components/TimelineLab'
 import { api } from './lib/api'
 import type { Analysis, Architecture, ArchitectureDiff, Component, DependencyGroup, Finding, SimulationResult } from './types'
 
@@ -29,6 +30,7 @@ const navItems = [
   { id: 'overview', label: 'Overview', icon: Boxes },
   { id: 'architecture', label: 'Architecture', icon: Network },
   { id: 'simulation', label: 'Simulation lab', icon: Activity },
+  { id: 'timeline', label: 'Timeline lab', icon: Clock3 },
   { id: 'cutsets', label: 'Minimal cut sets', icon: Layers3 },
   { id: 'findings', label: 'Resilience findings', icon: ShieldCheck },
   { id: 'diff', label: 'Architecture diff', icon: GitCompare },
@@ -254,6 +256,11 @@ function App() {
             {!result ? <div className="empty-result"><div className="empty-icon"><Activity size={23} /></div><h3>Ready to simulate</h3><p>Configure a component or failure-domain fault, then run the scenario to see the blast radius and propagation trace.</p></div> : <><div className="result-metrics"><div><span>Impacted</span><strong>{result.summary.affected_count}</strong></div><div><span>Degraded</span><strong className="warning-text">{result.summary.degraded_count}</strong></div><div><span>Unavailable</span><strong className="danger-text">{result.summary.unavailable_count}</strong></div></div><div className="result-graph"><Suspense fallback={<div className="graph-loading" role="status" aria-live="polite">Loading interactive graph…</div>}><GraphView architecture={architecture} states={result.states} /></Suspense></div><div className="result-section"><h3>Component states</h3><div className="state-table">{Object.entries(result.states).sort(([a], [b]) => a.localeCompare(b)).map(([id, state]) => <div className="state-row" key={id}><span>{id}</span><StatePill state={state} /></div>)}</div></div><div className="result-section"><h3>Propagation trace</h3>{result.trace.length === 0 ? <p className="muted">No state transitions were required.</p> : <div className="trace-list">{result.trace.map((event, index) => <div className="trace-item" key={`${event.component}-${index}`}><div className="trace-index">{index + 1}</div><div className="trace-content"><strong>{event.component}</strong><div><StatePill state={event.previous_state} /><ArrowDownRight size={13} /><StatePill state={event.new_state} /></div><p>{event.explanation}</p>{event.dependency_group && <small>Dependency group: {event.dependency_group}</small>}{event.root_fault_ids.length > 0 && <small>Root cause: {event.root_fault_ids.join(', ')}</small>}{event.cause_event_ids.length > 0 && <small>Caused by: {event.cause_event_ids.join(', ')}</small>}</div></div>)}</div>}</div><div className="result-footnote">Scenario assumptions are supplied by the model. No real infrastructure was contacted.</div></>}
           </div>
         </div>
+      </section>}
+
+      {page === 'timeline' && <section className="page-content">
+        <div className="page-heading"><div><div className="eyebrow">DISCRETE EVENT SIMULATION</div><h1>Timeline lab</h1><p>Schedule modeled failures and recoveries, preserve scenarios locally, and compare the time spent in each state.</p></div><span className="small-chip"><Clock3 size={13} /> DETERMINISTIC · LOCAL</span></div>
+        <TimelineLab architecture={architecture} />
       </section>}
 
       {page === 'cutsets' && <section className="page-content">
