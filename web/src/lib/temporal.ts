@@ -98,7 +98,7 @@ export function validateTemporalScenario(
       fail('Event ' + (index + 1) + ' has an unsupported target type.')
     }
     const target = raw.target
-    if (typeof target !== 'string' || !target.trim() || target.length > 256) {
+    if (typeof target !== 'string' || !target.trim() || target.length > 258) {
       fail('Event ' + (index + 1) + ' requires a valid target.')
     }
     if (!validTarget(architecture, targetType, target)) {
