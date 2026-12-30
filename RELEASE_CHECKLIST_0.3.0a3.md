@@ -16,8 +16,8 @@ Current candidate: `0.3.0a3` in both `pyproject.toml` and `impactgraph_resilienc
 
 - [ ] Review and merge [PR #18](https://github.com/danimm09/impactgraph/pull/18) into `main` while all checks are green.
 - [x] Generate and commit `web/package-lock.json` with Node.js 22.24.0 and npm 10.9.9 in a clean GitHub Actions runner; npm created 204 package entries from the committed manifest.
-- [ ] Run `npm ci`, `npm test`, `npm run typecheck`, and `npm run build` from the committed lockfile on the final review-branch head.
-- [ ] Confirm the exact release commit passes the Python and frontend CI workflows.
+- [x] Run `npm ci`, `npm audit --audit-level=high`, `npm test`, `npm run typecheck`, and `npm run build` from the committed lockfile on the reviewed branch head; all passed in GitHub Actions.
+- [x] Confirm the reviewed release-candidate commit passes the complete Python 3.11–3.13 matrix and frontend CI workflow.
 - [ ] Review the built wheel and source distribution; confirm packaged examples and all JSON schemas are present.
 - [ ] Review the GitHub Release notes and ensure the alpha limitations remain explicit.
 
@@ -30,4 +30,4 @@ Only after every required item above is complete:
 3. Let `.github/workflows/release.yml` run the test suite, dependency audit, schema check, wheel smoke test, locked frontend build, and resource verification.
 4. Review the GitHub prerelease and attached Python distributions.
 
-The release workflow deliberately fails closed until `web/package-lock.json` exists. ImpactGraph remains an alpha, model-based architecture analysis tool: it does not observe production, execute chaos experiments, or infer real-world failure probabilities.
+The release workflow requires the committed `web/package-lock.json`, uses `npm ci`, checks Python/npm dependency advisories, and rebuilds the frontend from the lockfile. ImpactGraph remains an alpha, model-based architecture analysis tool: it does not observe production, execute chaos experiments, or infer real-world failure probabilities.
