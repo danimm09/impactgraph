@@ -241,7 +241,7 @@ class SimulationEngine:
             declared_state = declared_states[component_id]
             root_id = f"observation:component:{component_id}"
             if observed_state != declared_state:
-                event_id = next_event_id()
+                event_id = f"observation-event:component:{component_id}"
                 trace.append(PropagationEvent(
                     event_id=event_id,
                     iteration=0,
