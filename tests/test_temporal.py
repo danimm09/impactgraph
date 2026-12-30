@@ -117,7 +117,7 @@ def test_timeline_enforces_state_cell_budget():
     timeline = TemporalScenario.model_validate({
         "scenario": {"id": "too-many-cells"},
         "duration_ms": 2000,
-        "sample_interval_ms": 1,
+        "sample_interval_ms": 3,
     })
     with pytest.raises(ValueError, match="component state cells"):
         TemporalSimulationEngine(architecture).run(timeline)
