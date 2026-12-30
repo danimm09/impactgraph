@@ -48,15 +48,23 @@ def verify_sdist(path: Path, expected_version: str) -> None:
             item for item in REQUIRED_PACKAGE_FILES
             if not any(name.endswith(f"/src/{item}") for name in names)
         ]
-        metadata_paths = [name for name in names if name.endswith("/PKG-INFO")]
-        project_files = [
+        metadata_paths = [
             name for name in names
-            if name.endswith("/pyproject.toml") and not name.startswith("/")
+            if name.endswith(".egg-info/PKG-INFO")
         ]
+        project_files = [name for name in names if name == f"{path.stem}/pyproject.toml"]
         if missing:
             raise SystemExit(f"Source distribution is missing required package files: {missing}")
-        if len(metadata_paths) != 1 or len(project_files) != 1:
-            raise SystemExit("Source distribution must contain one PKG-INFO and one pyproject.toml")
+        if len(metadata_paths) != 1:
+            raise SystemExit(
+                "Source distribution must contain exactly one src-layout egg-info/PKG-INFO; "
+                f"found {metadata_paths}"
+            )
+        if len(project_files) != 1:
+            raise SystemExit(
+                "Source distribution must contain its root pyproject.toml; "
+                f"found {project_files}"
+            )
         metadata_member = archive.extractfile(metadata_paths[0])
         if metadata_member is None:
             raise SystemExit("Could not read PKG-INFO from source distribution")
