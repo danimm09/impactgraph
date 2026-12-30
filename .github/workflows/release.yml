@@ -124,6 +124,13 @@ jobs:
           npm run test
           npm run typecheck
           npm run build
+      - name: Package separately versioned web workbench
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          test -d web/dist
+          tar -czf "dist/impactgraph-web-${version}.tar.gz" -C web/dist .
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: impactgraph-release-${{ github.ref_name }}
