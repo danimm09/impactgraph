@@ -48,6 +48,7 @@ from .observability import (
     PrometheusObservationMapping,
     observe_prometheus_snapshot,
 )
+from .reliability import MAX_MONTE_CARLO_PROFILES, MonteCarloRequest, run_monte_carlo
 
 def _reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {}
@@ -654,6 +655,62 @@ def simulate_observed_command(
         rendered = to_json(result)
     elif format == "markdown":
         rendered = simulation_markdown(result)
+    else:
+        console.print("[red]Unsupported format. Choose json or markdown.[/red]")
+        raise typer.Exit(code=2)
+    _write_or_print(rendered, output)
+
+
+@app.command("monte-carlo")
+def monte_carlo_command(
+    model: Path = typer.Option(..., "--model", "-m", exists=True, readable=True, help="Architecture YAML file."),
+    request_file: Path = typer.Argument(..., exists=True, readable=True, help="JSON file containing Monte Carlo parameters and component reliability profiles."),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Optional JSON or Markdown report destination."),
+    format: str = typer.Option("json", "--format", help="json or markdown."),
+) -> None:
+    """Estimate availability under explicit, seeded exponential failure/repair assumptions."""
+    try:
+        if request_file.stat().st_size > 256 * 1024:
+            raise ValueError("Monte Carlo request JSON exceeds the 256 KiB safety limit")
+        payload = json.loads(
+            request_file.read_text(encoding="utf-8"),
+            object_pairs_hook=_reject_duplicate_json_keys,
+        )
+        request = MonteCarloRequest.model_validate(payload)
+        architecture = load_architecture(model)
+        report = run_monte_carlo(architecture, request).model_dump(mode="json")
+    except (ModelLoadError, SimulationError, ValueError, OSError) as exc:
+        console.print(f"[red]Monte Carlo simulation failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    if format == "json":
+        rendered = to_json(report)
+    elif format == "markdown":
+        summary = report["summary"]
+        lines = [
+            "# ImpactGraph Monte Carlo availability estimate",
+            "",
+            f"- Seed: **{report['seed']}**",
+            f"- Horizon: **{summary['horizon_hours']} hours**",
+            f"- Trials: **{summary['trials']}**",
+            f"- Sample interval: **{summary['sample_interval_minutes']} minutes**",
+            f"- System availability: **{report['system_availability']:.6f}**",
+            f"- Approximate 95% confidence interval: **{report['system_availability_ci95']['lower']:.6f}–{report['system_availability_ci95']['upper']:.6f}**",
+            "",
+            "## Component estimates",
+            "",
+            "| Component | Mean available | P05 | P50 | P95 | Degraded fraction | Unavailable fraction |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+        for component_id, values in sorted(report["components"].items()):
+            lines.append(
+                f"| {component_id} | {values['mean']:.6f} | {values['p05']:.6f} | "
+                f"{values['p50']:.6f} | {values['p95']:.6f} | "
+                f"{values['degraded_fraction']:.6f} | {values['unavailable_fraction']:.6f} |"
+            )
+        lines.extend(["", "## Assumptions and limitations", ""])
+        lines.extend(f"- {warning}" for warning in report["warnings"])
+        rendered = "\n".join(lines) + "\n"
     else:
         console.print("[red]Unsupported format. Choose json or markdown.[/red]")
         raise typer.Exit(code=2)
