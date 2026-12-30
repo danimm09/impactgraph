@@ -168,3 +168,44 @@ export interface CutSetReport {
   failure_importance: FailureImportance[]
   assumptions: string[]
 }
+
+
+export type TemporalTargetType = 'component' | 'failure_domain' | 'dependency_edge'
+export type TemporalAction = 'inject' | 'recover'
+
+export interface TemporalEvent {
+  at_ms: number
+  action: TemporalAction
+  target_type: TemporalTargetType
+  target: string
+  state?: 'DEGRADED' | 'UNAVAILABLE'
+  reason?: string
+}
+
+export interface TemporalScenario {
+  version: 1
+  scenario: { id: string; name?: string }
+  duration_ms: number
+  sample_interval_ms: number
+  events: TemporalEvent[]
+}
+
+export interface TemporalSample {
+  at_ms: number
+  states: Record<string, State>
+  affected_components: string[]
+  trace_events: number
+  active_faults: string[]
+}
+
+export interface TemporalSimulationResult {
+  scenario: { id: string; name: string }
+  summary: {
+    duration_ms: number
+    sample_interval_ms: number
+    sample_count: number
+    component_count: number
+  }
+  samples: TemporalSample[]
+  duration_by_component_ms: Record<string, Record<State, number>>
+}
