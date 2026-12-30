@@ -37,4 +37,5 @@ jobs:
             exit 0
           fi
           git commit -m "build: add npm lockfile generated with Node 22"
+          git pull --rebase origin quality-gate/phase5-release-hardening
           git push origin HEAD:quality-gate/phase5-release-hardening
