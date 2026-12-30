@@ -227,11 +227,13 @@ def test_all_external_github_actions_are_pinned_to_full_commit_shas():
     for workflow_path in workflow_paths:
         content = workflow_path.read_text(encoding="utf-8")
         workflow = yaml.safe_load(content)
-        assert "jobs" in workflow
+        assert "jobs" in workflow or "runs" in workflow
         references = []
         for line in content.splitlines():
             parts = line.strip().split()
-            if len(parts) >= 3 and parts[0] == "-" and parts[1] == "uses:":
+            if len(parts) >= 2 and parts[0] == "uses:":
+                references.append(parts[1])
+            elif len(parts) >= 3 and parts[0] == "-" and parts[1] == "uses:":
                 references.append(parts[2])
         assert references, f"No action references found in {workflow_path.name}"
         for reference in references:
