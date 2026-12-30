@@ -24,6 +24,8 @@ jobs:
     name: Verify and build release artifacts
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    outputs:
+      release_prerelease: ${{ steps.release_metadata.outputs.prerelease }}
     permissions:
       contents: read
     steps:
@@ -32,7 +34,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Verify tag matches package version
+      - name: Verify tag matches package version and determine release channel
+        id: release_metadata
         env:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
           RELEASE_EVENT: ${{ github.event_name }}
@@ -40,6 +43,7 @@ jobs:
         run: |
           python - <<'PY'
           import os
+          import re
           import tomllib
           from pathlib import Path
 
@@ -51,8 +55,14 @@ jobs:
           if actual != expected:
               raise SystemExit(f"Release tag {actual!r} does not match package version {expected!r}")
           if event == "workflow_dispatch" and ref != "refs/heads/main":
-              raise SystemExit("Manual alpha releases must be dispatched from the main branch.")
-          print(f"Release candidate validated: {actual} from {ref}")
+              raise SystemExit("Manual releases must be dispatched from the main branch.")
+          prerelease = bool(re.search(r"(?:a|b|rc)\\d+$|\\.dev\\d+$", version, re.IGNORECASE))
+          output = os.environ.get("GITHUB_OUTPUT")
+          if not output:
+              raise SystemExit("GITHUB_OUTPUT is unavailable; cannot pass release channel to publish job.")
+          with open(output, "a", encoding="utf-8") as handle:
+              handle.write(f"prerelease={str(prerelease).lower()}\\n")
+          print(f"Validated {actual} from {ref}; prerelease={prerelease}")
           PY
       - name: Install project and release dependencies
         run: uv sync --locked --extra web --extra dev
@@ -122,7 +132,7 @@ jobs:
           retention-days: 7
 
   publish:
-    name: Publish GitHub prerelease
+    name: Publish verified GitHub release
     runs-on: ubuntu-latest
     needs: build
     timeout-minutes: 10
@@ -139,21 +149,26 @@ jobs:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
           RELEASE_EVENT: ${{ github.event_name }}
           RELEASE_TARGET: ${{ github.sha }}
+          RELEASE_PRERELEASE: ${{ needs.build.outputs.release_prerelease }}
         run: |
+          release_args=(--generate-notes)
+          if [ "$RELEASE_PRERELEASE" = "true" ]; then
+            release_args+=(--prerelease --latest=false)
+            title="ImpactGraph Resilience $RELEASE_TAG — Preview"
+          else
+            release_args+=(--latest=true)
+            title="ImpactGraph Resilience $RELEASE_TAG"
+          fi
           if [ "$RELEASE_EVENT" = "workflow_dispatch" ]; then
             # The manual path creates the version tag only after every build and verification step passed.
             gh release create "$RELEASE_TAG" dist/* \
               --target "$RELEASE_TARGET" \
-              --title "ImpactGraph Resilience $RELEASE_TAG — Alpha" \
-              --prerelease \
-              --generate-notes \
-              --latest=false
+              --title "$title" \
+              "${release_args[@]}"
           else
             # Tag-triggered releases must use the tag that started this workflow.
             gh release create "$RELEASE_TAG" dist/* \
-              --title "ImpactGraph Resilience $RELEASE_TAG — Alpha" \
-              --prerelease \
-              --generate-notes \
+              --title "$title" \
               --verify-tag \
-              --latest=false
+              "${release_args[@]}"
           fi
