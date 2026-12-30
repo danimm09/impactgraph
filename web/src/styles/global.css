@@ -326,3 +326,51 @@ h2 { font: 650 13px Inter, ui-sans-serif, sans-serif; margin-bottom: 5px; color:
 
 .timeline-import-button { position: relative; overflow: hidden; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .timeline-import-button input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+
+/* Local failure-domain hierarchy editor */
+.domain-editor { display: grid; gap: 14px; }
+.domain-editor-toolbar, .domain-create, .domain-membership, .domain-list, .domain-preview { padding: 17px; min-width: 0; }
+.domain-editor-toolbar { display: grid; gap: 11px; }
+.domain-editor-toolbar > div:first-child h2 { display: flex; align-items: center; gap: 7px; color: #e3edf8; font-size: 13px; margin: 0 0 5px; }
+.domain-editor-toolbar > div:first-child p { color: #91a2ba; font-size: 10px; line-height: 1.5; margin: 0; }
+.domain-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.domain-import-button { position: relative; overflow: hidden; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.domain-import-button input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.domain-notice { color: #7dd3c7; font-size: 10px; margin: 0; line-height: 1.5; }
+.domain-editor-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: start; }
+.domain-create, .domain-membership { display: grid; gap: 11px; }
+.domain-create > label, .domain-membership > label, .domain-card-fields label { display: grid; gap: 6px; color: #aab8cc; font-size: 10px; }
+.domain-create input, .domain-create select, .domain-create textarea, .domain-membership select, .domain-card-fields input, .domain-card-fields select {
+  min-width: 0; width: 100%; box-sizing: border-box; border: 1px solid #34445f;
+  border-radius: 7px; padding: 8px 10px; background: #101a2a; color: #e2eaf5;
+  font: 10px Inter, system-ui, sans-serif;
+}
+.domain-create input, .domain-create select, .domain-membership select, .domain-card-fields input, .domain-card-fields select { min-height: 36px; }
+.domain-create textarea { resize: vertical; }
+.domain-create input:focus, .domain-create select:focus, .domain-create textarea:focus, .domain-membership select:focus, .domain-card-fields input:focus, .domain-card-fields select:focus {
+  outline: 2px solid rgba(84,203,187,.3); border-color: #54cbbb;
+}
+.domain-counts { display: flex; flex-wrap: wrap; gap: 7px; }
+.domain-counts span { border: 1px solid #2e405b; background: #142236; border-radius: 6px; padding: 5px 7px; color: #9fb0c6; font-size: 9px; }
+.domain-membership-list { display: grid; gap: 7px; border-top: 1px solid #2a3b54; padding-top: 10px; }
+.domain-membership-list > strong { color: #dce7f5; font-size: 10px; }
+.domain-membership-list > span { display: flex; justify-content: space-between; align-items: center; color: #9fb0c6; font-size: 10px; }
+.domain-list-items { display: grid; gap: 9px; }
+.domain-card { border: 1px solid #2a3b54; border-radius: 8px; padding: 12px; display: grid; gap: 10px; background: rgba(15,27,43,.5); }
+.domain-card-head { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+.domain-card-head > div { display: grid; gap: 4px; min-width: 0; }
+.domain-card-head strong { color: #e3edf8; font-size: 11px; overflow-wrap: anywhere; }
+.domain-card-head small { color: #8497b1; font-size: 9px; }
+.domain-card-fields { display: grid; grid-template-columns: minmax(0,.7fr) minmax(0,1fr) minmax(0,1.4fr); gap: 8px; }
+.domain-members { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid #27364d; padding-top: 8px; }
+.domain-members > span { color: #8292a8; font-size: 9px; }
+.domain-members > button { border: 1px solid #2b3d58; border-radius: 5px; padding: 4px 6px; }
+.domain-preview { display: grid; gap: 11px; }
+.domain-analysis { display: grid; gap: 8px; }
+.domain-finding { border-left: 2px solid #4f9a9b; padding: 7px 10px; background: rgba(20,37,55,.55); }
+.domain-finding strong { color: #dce7f5; font-size: 10px; }
+.domain-finding p { color: #93a4ba; font-size: 10px; line-height: 1.5; margin: 4px 0 0; }
+.domain-simulation-summary { display: grid; gap: 9px; color: #dce7f5; font-size: 11px; }
+@media (max-width: 900px) { .domain-editor-grid { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { .domain-card-fields { grid-template-columns: 1fr; } }
