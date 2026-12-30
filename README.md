@@ -101,6 +101,36 @@ impactgraph example --output impactgraph-example
 impactgraph validate impactgraph-example/impactgraph.yaml
 ```
 
+### Simulate failures and recovery over time
+
+Create a temporal scenario file:
+
+\`\`\`yaml
+version: 1
+scenario:
+  id: payment-recovery
+duration_ms: 60000
+sample_interval_ms: 1000
+events:
+  - at_ms: 5000
+    action: inject
+    target: payment-primary
+    state: UNAVAILABLE
+  - at_ms: 25000
+    action: recover
+    target: payment-primary
+\`\`\`
+
+Run it with:
+
+\`\`\`bash
+impactgraph simulate-timeline --model architecture.yaml timeline.yaml --format json --output timeline.json
+\`\`\`
+
+The API exposes the same engine at \`POST /api/v1/simulate/temporal\`. It evaluates the existing deterministic static engine at each sampling point and exact event boundary, and reports time spent in HEALTHY, DEGRADED, and UNAVAILABLE states. Targets may be components, failure domains, or one dependency edge written as \`group_id::provider_id\`. Recoveries must match an active injected fault.
+
+This is a bounded discrete-event state timeline, not a continuous performance simulator. It does not model latency, throughput, queueing, retries, circuit breakers, recovery policies, or probability distributions.
+
 ### Run a simulation
 
 ```bash
@@ -278,7 +308,7 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting guidance and [THREAT_
 
 - No live production discovery or telemetry ingestion.
 - No real chaos experiments or infrastructure mutation.
-- No temporal recovery, retries, circuit-breaker timing, latency, throughput, capacity, or queue dynamics.
+- Temporal simulation is currently discrete, deterministic fault/recovery scheduling; it does not model retries, circuit-breaker timing, latency, throughput, capacity, or queue dynamics.
 - No Monte Carlo probability claims.
 - Infrastructure import is static and review-oriented: no cluster/cloud API discovery, raw Terraform HCL parsing, apply operations, runtime dependency proof, or automatic failure-domain inference.
 - Minimal cut sets are bounded to component-level outages, critical capabilities, a configured maximum order, a hard simulation budget, and a hard candidate-combination budget; failure-domain combinations are analyzed separately.
