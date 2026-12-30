@@ -233,9 +233,10 @@ def analyze(
         for key, label in [
             ("components", "Components"), ("dependency_groups", "Dependency groups"),
             ("critical_capabilities", "Critical capabilities"), ("single_points_of_failure", "Single points of failure"),
-            ("cycles", "Dependency cycles"), ("findings", "Findings"),
+            ("findings", "Findings"),
         ]:
             table.add_row(label, str(summary[key]))
+        table.add_row("Dependency cycles", str(len(result["cycles"])))
         console.print(table)
         if not result["analysis_complete"]:
             limit = result["analysis_limit"]
@@ -414,6 +415,7 @@ def graph(
     """Export the architecture as a Mermaid flowchart."""
     architecture = load_architecture(model)
     rendered = to_mermaid(architecture.model_dump(mode="json"))
+    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(rendered, encoding="utf-8")
     console.print(f"Wrote Mermaid graph to [bold]{output}[/bold]")
 
