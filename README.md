@@ -12,7 +12,7 @@
 
 A local-first architecture resilience engine with deterministic static failure simulation, causal traces, resilience contracts, and architecture diff analysis.
 
-[Quick start](#quick-start) · [Importers](docs/importers.md) · [Configuration](docs/configuration.md) · [Algorithms](docs/algorithms.md) · [Architecture](docs/architecture.md) · [GitHub Actions](docs/github-actions.md) · [Roadmap](ROADMAP.md)
+[Quick start](#quick-start) · [Importers](docs/importers.md) · [API compatibility](docs/api-compatibility.md) · [Configuration](docs/configuration.md) · [Algorithms](docs/algorithms.md) · [Architecture](docs/architecture.md) · [GitHub Actions](docs/github-actions.md) · [Roadmap](ROADMAP.md)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
