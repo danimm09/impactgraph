@@ -400,3 +400,25 @@ def test_api_monte_carlo_endpoint_rejects_unknown_component_profiles():
     })
     assert response.status_code == 400
     assert "unknown component" in response.json()["detail"]
+
+
+
+def test_api_monte_carlo_endpoint_enforces_sample_step_budget():
+    client = TestClient(create_app(ROOT / "examples/ecommerce/impactgraph.yaml"))
+    architecture = {
+        "version": 1,
+        "components": [{"id": "api"}],
+        "dependency_groups": [],
+        "failure_domains": [],
+    }
+    response = client.post("/api/v1/simulate/monte-carlo", json={
+        "architecture": architecture,
+        "request": {
+            "horizon_hours": 8760,
+            "sample_interval_minutes": 1,
+            "trials": 2,
+            "profiles": [],
+        },
+    })
+    assert response.status_code == 400
+    assert "total sample steps" in response.json()["detail"]
