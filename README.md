@@ -58,8 +58,10 @@ It helps answer questions such as:
 - CLI reports in terminal, JSON, Markdown, HTML, and Mermaid formats.
 - Local FastAPI endpoints with bounded request/model sizes, concurrency guards, and optional bearer authentication for remote service use.
 - React/Cytoscape workbench with overview, architecture explorer, failure-domain hierarchy editor, static simulation lab, deterministic Timeline Lab, findings, architecture diff, and bounded Minimal Cut Sets analysis.
+- Graph explorer supports shortest declared dependency-path highlighting, optional compound-node grouping by component kind, fit/zoom/center controls, and a clickable minimap while preserving pan/zoom during ordinary filter changes.
 - Timeline Lab supports multiple fault/recovery windows, local scenario save/load, JSON import/export, bounded browser-local run history, replay, and state-duration comparisons.
 - Failure-domain workspace supports hierarchical parents, cycle-safe edits, component membership, local architecture drafts, JSON import/export, and direct draft analysis and outage simulation without mutating the server's startup model.
+- Draft analysis and simulation endpoints accept a client-supplied architecture under the same API limits; bounded eight-entry LRU caches reuse analyses and simulation indexes by canonical model content.
 - Packaged e-commerce example and JSON schemas.
 - Per-analysis immutable graph indexes, optimized path reconstruction, and large-graph benchmark tooling.
 - Minimal component cut-set enumeration with inclusion-minimal pruning, explicit scenario budgets, and structural failure-importance signals.
@@ -102,6 +104,32 @@ The example is included in the Python package, including when installed from a w
 impactgraph example --output impactgraph-example
 impactgraph validate impactgraph-example/impactgraph.yaml
 ```
+
+### Analyze and simulate an edited architecture
+
+The workbench can analyze and simulate a client-supplied architecture without
+changing the architecture loaded when the API process started:
+
+\`\`\`bash
+curl -X POST http://127.0.0.1:8000/api/v1/analysis/model \\
+  -H 'Content-Type: application/json' --data-binary @architecture.json
+
+curl -X POST http://127.0.0.1:8000/api/v1/simulate/model \\
+  -H 'Content-Type: application/json' \\
+  --data-binary @draft-simulation-request.json
+\`\`\`
+
+The simulation request has two top-level fields: \`architecture\` and
+\`scenario\`. Both endpoints enforce the regular architecture, component,
+dependency-edge, request-size, and scenario-fault limits. Submitted drafts are
+not persisted by the API and never replace the server's configured model.
+The browser workspace stores drafts locally and sends them only to the API
+instance configured by the user.
+
+The analysis and simulation-engine caches are separate, bounded to eight
+architectures each, and keyed by canonical serialized model content. They avoid
+rebuilding indexes for identical models; they are not incremental graph-analysis
+caches.
 
 ### Simulate failures and recovery over time
 
