@@ -324,8 +324,13 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
       setError('Choose an existing component for the reliability profile.')
       return
     }
-    if (!Number.isFinite(mcFailureRate) || mcFailureRate < 0 || !Number.isFinite(mcRepairHours) || mcRepairHours <= 0) {
-      setError('Failure rate must be non-negative and repair time must be greater than zero.')
+    if (!Number.isFinite(mcFailureRate) || mcFailureRate < 0 || mcFailureRate > 10_000
+      || !Number.isFinite(mcRepairHours) || mcRepairHours <= 0 || mcRepairHours > 8_760) {
+      setError('Failure rate must be between 0 and 10,000 per hour; repair time must be greater than 0 and at most 8,760 hours.')
+      return
+    }
+    if (mcProfiles.length >= 2_000) {
+      setError('The Monte Carlo model supports at most 2,000 component reliability profiles.')
       return
     }
     if (mcProfiles.some((profile) => profile.component_id === mcProfileComponent)) {
@@ -347,6 +352,34 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
   }
 
   const runMonteCarloPreview = async () => {
+    if (!Number.isFinite(mcHorizonHours) || mcHorizonHours <= 0 || mcHorizonHours > 8_760) {
+      setError('Horizon must be greater than 0 and no more than 8,760 hours.')
+      return
+    }
+    if (!Number.isInteger(mcSampleInterval) || mcSampleInterval < 1 || mcSampleInterval > 60) {
+      setError('Sample interval must be a whole number between 1 and 60 minutes.')
+      return
+    }
+    if (!Number.isInteger(mcTrials) || mcTrials < 2 || mcTrials > 500) {
+      setError('Trial count must be a whole number between 2 and 500.')
+      return
+    }
+    if (!Number.isInteger(mcSeed) || mcSeed < 0 || mcSeed > 4_294_967_295) {
+      setError('Random seed must be a whole number between 0 and 4,294,967,295.')
+      return
+    }
+    if (mcProfiles.length > 2_000 || mcProfiles.some((profile) =>
+      !Number.isFinite(profile.failure_rate_per_hour)
+      || profile.failure_rate_per_hour < 0
+      || profile.failure_rate_per_hour > 10_000
+      || !Number.isFinite(profile.repair_time_hours)
+      || profile.repair_time_hours <= 0
+      || profile.repair_time_hours > 8_760
+      || !draft.components.some((component) => component.id === profile.component_id),
+    )) {
+      setError('One or more reliability profiles are invalid for this architecture draft.')
+      return
+    }
     setMcBusy(true)
     setError(null)
     setNotice(null)
@@ -577,17 +610,17 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
     <section className="panel domain-monte-carlo">
       <div className="panel-heading"><div><h2>Monte Carlo availability</h2><p>Estimate availability from independent exponential failure and repair profiles.</p></div><span className="small-chip">SEEDED · BOUNDED</span></div>
       <div className="domain-mc-controls">
-        <label>Horizon (hours)<input type="number" min={0.01} max={8760} step={1} value={mcHorizonHours} onChange={(event) => { setMcHorizonHours(Number(event.target.value)); setMcReport(null) }} /></label>
+        <label>Horizon (hours)<input type="number" min={0.01} max={8760} step={0.01} value={mcHorizonHours} onChange={(event) => { setMcHorizonHours(Number(event.target.value)); setMcReport(null) }} /></label>
         <label>Sample interval (minutes)<input type="number" min={1} max={60} value={mcSampleInterval} onChange={(event) => { setMcSampleInterval(Number(event.target.value)); setMcReport(null) }} /></label>
-        <label>Trials<input type="number" min={1} max={500} value={mcTrials} onChange={(event) => { setMcTrials(Number(event.target.value)); setMcReport(null) }} /></label>
-        <label>Random seed<input type="number" min={0} max={4294967295} value={mcSeed} onChange={(event) => { setMcSeed(Number(event.target.value)); setMcReport(null) }} /></label>
+        <label>Trials<input type="number" min={2} max={500} step={1} value={mcTrials} onChange={(event) => { setMcTrials(Number(event.target.value)); setMcReport(null) }} /></label>
+        <label>Random seed<input type="number" min={0} max={4294967295} step={1} value={mcSeed} onChange={(event) => { setMcSeed(Number(event.target.value)); setMcReport(null) }} /></label>
       </div>
       <label className="domain-system-targets">System availability components (comma-separated IDs; empty = critical components, or all if none are critical)<input value={mcSystemComponents} onChange={(event) => { setMcSystemComponents(event.target.value); setMcReport(null) }} placeholder="api, database" /></label>
       <div className="domain-mc-profile-create">
         <label>Component<select value={mcProfileComponent} onChange={(event) => setMcProfileComponent(event.target.value)}>{draft.components.map((component) => <option value={component.id} key={component.id}>{component.name || component.id}</option>)}</select></label>
         <label>Failures per hour<input type="number" min={0} max={10000} step="any" value={mcFailureRate} onChange={(event) => setMcFailureRate(Number(event.target.value))} /></label>
         <label>Mean repair time (hours)<input type="number" min={0.0001} max={8760} step="any" value={mcRepairHours} onChange={(event) => setMcRepairHours(Number(event.target.value))} /></label>
-        <button className="secondary-button" onClick={addMonteCarloProfile} disabled={draft.components.length === 0}><Plus size={14} /> Add profile</button>
+        <button className="secondary-button" onClick={addMonteCarloProfile} disabled={draft.components.length === 0 || mcProfiles.length >= 2_000}><Plus size={14} /> Add profile</button>
       </div>
       {mcProfiles.length === 0 ? <p className="form-hint">No component has a stochastic profile. Unprofiled components retain their declared baseline and have no modeled random failures.</p> : <div className="domain-mc-profiles">
         <strong>Reliability profiles</strong>
@@ -598,7 +631,7 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
           <button className="icon-button danger-icon" aria-label={'Remove reliability profile ' + profile.component_id} onClick={() => { setMcProfiles((current) => current.filter((item) => item.component_id !== profile.component_id)); setMcReport(null) }}><Trash2 size={13} /></button>
         </div>)}
       </div>}
-      <button className="primary-button" onClick={runMonteCarloPreview} disabled={mcBusy || mcHorizonHours <= 0 || mcSampleInterval < 1 || mcTrials < 1}>{mcBusy ? 'Running Monte Carlo…' : 'Run Monte Carlo estimate'}</button>
+      <button className="primary-button" onClick={runMonteCarloPreview} disabled={mcBusy || !Number.isFinite(mcHorizonHours) || mcHorizonHours <= 0 || mcHorizonHours > 8_760 || !Number.isInteger(mcSampleInterval) || mcSampleInterval < 1 || mcSampleInterval > 60 || !Number.isInteger(mcTrials) || mcTrials < 2 || mcTrials > 500 || !Number.isInteger(mcSeed) || mcSeed < 0 || mcSeed > 4_294_967_295}>{mcBusy ? 'Running Monte Carlo…' : 'Run Monte Carlo estimate'}</button>
       {mcReport && <div className="domain-mc-report">
         <div className="domain-mc-system"><span>Estimated system availability</span><strong>{(mcReport.system_availability * 100).toFixed(2)}%</strong><small>95% trial-level CI: {(mcReport.system_availability_ci95.lower * 100).toFixed(2)}%–{(mcReport.system_availability_ci95.upper * 100).toFixed(2)}%</small></div>
         <p className="form-hint">{mcReport.summary.trials} trials · {mcReport.summary.samples_per_trial} samples/trial · {mcReport.summary.total_sample_steps.toLocaleString()} total sample steps · seed {mcReport.seed}</p>
