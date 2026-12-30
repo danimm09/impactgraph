@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Mapping
 
 from pydantic import Field, field_validator, model_validator
 
@@ -231,7 +230,7 @@ def run_monte_carlo(
         "The model uses a fixed discrete sampling interval; events between samples are not represented exactly.",
         "Dependency policies propagate each sampled component state, but common-cause failures, latency, throughput, capacity, queues, retries and circuit breakers are not modeled.",
         "Unprofiled components receive no stochastic failure or repair transitions; they retain their declared initial state.",
-        "A component counts as available unless its propagated state is UNAVAILABLE. DEGR​​ADED states remain available for this availability metric.",
+        "A component counts as available unless its propagated state is UNAVAILABLE. DEGRADED states remain available for this availability metric.",
         "The confidence interval is a normal approximation across independent trial-level availability estimates.",
     ]
     if unmodeled:
