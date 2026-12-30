@@ -465,3 +465,26 @@ def test_monte_carlo_command_rejects_requests_over_the_file_size_limit(tmp_path:
     result = runner.invoke(app, ["monte-carlo", "--model", str(MODEL), str(profile)])
     assert result.exit_code == 2
     assert "256 KiB safety limit" in result.stdout
+
+
+
+def test_monte_carlo_command_renders_markdown_summary(tmp_path: Path):
+    profile = tmp_path / "reliability.json"
+    profile.write_text(json.dumps({
+        "horizon_hours": 1,
+        "sample_interval_minutes": 5,
+        "trials": 5,
+        "seed": 77,
+        "profiles": [{
+            "component_id": "payment-primary",
+            "failure_rate_per_hour": 0,
+            "repair_time_hours": 1,
+        }],
+    }), encoding="utf-8")
+    result = runner.invoke(app, [
+        "monte-carlo", "--model", str(MODEL), str(profile), "--format", "markdown",
+    ])
+    assert result.exit_code == 0, result.stdout
+    assert "# ImpactGraph Monte Carlo availability estimate" in result.stdout
+    assert "Approximate 95% confidence interval" in result.stdout
+    assert "Assumptions and limitations" in result.stdout
