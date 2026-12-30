@@ -31,6 +31,7 @@ from .observability import (
     PrometheusObservationMapping,
     observe_prometheus_snapshot,
 )
+from .reliability import MonteCarloRequest, run_monte_carlo
 from .temporal import TemporalScenario, TemporalSimulationEngine
 
 API_VERSION = __version__
