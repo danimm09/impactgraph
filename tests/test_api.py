@@ -125,8 +125,8 @@ def test_api_rejects_short_remote_token_and_too_many_scenario_faults():
         "version": 1,
         "scenario": {"id": "too-many-faults"},
         "faults": [
-            {"target": "payment-primary", "state": "UNAVAILABLE"}
-            for _ in range(101)
+            {"target": f"unmodeled-{index}", "state": "UNAVAILABLE"}
+            for index in range(101)
         ],
     })
     assert response.status_code == 413
