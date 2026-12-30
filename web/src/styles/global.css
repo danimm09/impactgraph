@@ -252,3 +252,58 @@ h2 { font: 650 13px Inter, ui-sans-serif, sans-serif; margin-bottom: 5px; color:
   .graph-loading { min-height: 280px; }
   .explorer-graph .graph-loading { min-height: 340px; height: 55vh; }
 }
+
+
+/* Discrete-event timeline lab */
+.timeline-lab { display: grid; gap: 16px; }
+.timeline-grid { display: grid; grid-template-columns: minmax(280px, .82fr) minmax(0, 1.18fr); align-items: start; gap: 14px; }
+.timeline-editor, .timeline-results, .timeline-library { padding: 18px; min-width: 0; }
+.timeline-editor { display: grid; gap: 13px; }
+.timeline-editor > label, .timeline-field-row label, .timeline-compare-controls label { display: grid; gap: 6px; color: #aab8cc; font-size: 11px; }
+.timeline-editor input, .timeline-editor select, .timeline-compare-controls select {
+  min-width: 0; width: 100%; min-height: 38px; box-sizing: border-box;
+  border: 1px solid #34445f; border-radius: 7px; padding: 8px 10px;
+  background: #101a2a; color: #e2eaf5; font: 11px Inter, system-ui, sans-serif;
+}
+.timeline-editor input:focus, .timeline-editor select:focus, .timeline-compare-controls select:focus {
+  outline: 2px solid rgba(84,203,187,.3); border-color: #54cbbb;
+}
+.timeline-field-row { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+.timeline-buttons, .timeline-list-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.timeline-buttons > button { flex: 1 1 130px; }
+.timeline-notice { color: #7dd3c7; font-size: 11px; line-height: 1.5; }
+.timeline-results { display: grid; gap: 14px; }
+.timeline-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.timeline-summary > div { display: grid; gap: 5px; background: #111f31; border: 1px solid #2b3c55; border-radius: 8px; padding: 10px; min-width: 0; }
+.timeline-summary span { color: #8da0ba; font-size: 10px; }
+.timeline-summary strong { color: #eef4fc; font-size: 15px; overflow-wrap: anywhere; }
+.timeline-table-wrap { max-width: 100%; overflow: auto; border: 1px solid #2a3b54; border-radius: 8px; }
+.timeline-table { width: 100%; border-collapse: collapse; font-size: 10px; white-space: nowrap; }
+.timeline-table th, .timeline-table td { text-align: right; padding: 9px 10px; border-bottom: 1px solid #27364d; color: #cbd7e8; font-variant-numeric: tabular-nums; }
+.timeline-table th { background: #152338; color: #91a4be; font-weight: 600; }
+.timeline-table th:first-child, .timeline-table td:first-child { text-align: left; }
+.timeline-table tbody tr:last-child td { border-bottom: 0; }
+.timeline-event-points { display: grid; gap: 7px; }
+.timeline-event-points > strong { color: #dce7f5; font-size: 11px; }
+.timeline-event-points > span { display: flex; align-items: center; gap: 9px; color: #9fb0c6; font-size: 10px; }
+.timeline-event-points code { min-width: 78px; color: #7dd3c7; }
+.timeline-event-points small { color: #8292a8; }
+.timeline-library { display: grid; gap: 12px; }
+.timeline-library .panel-heading h2 { display: flex; align-items: center; gap: 7px; }
+.timeline-list { display: grid; }
+.timeline-list-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid #27364d; min-width: 0; }
+.timeline-list-row > div:first-child { display: grid; gap: 4px; min-width: 0; }
+.timeline-list-row strong { color: #e5edf8; font-size: 11px; overflow-wrap: anywhere; }
+.timeline-list-row small { color: #8292a8; font-size: 10px; }
+.timeline-list-actions { justify-content: flex-end; flex-shrink: 0; }
+.danger-icon { color: #e68e91 !important; }
+.timeline-compare-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.timeline-delta-positive { color: #f0a3a3 !important; }
+.timeline-delta-negative { color: #7dd3c7 !important; }
+.timeline-local-note { color: #8292a8; font-size: 10px; line-height: 1.5; margin: 0 2px; }
+@media (max-width: 1000px) { .timeline-grid { grid-template-columns: 1fr; } }
+@media (max-width: 620px) {
+  .timeline-field-row, .timeline-summary, .timeline-compare-controls { grid-template-columns: 1fr; }
+  .timeline-list-row { align-items: flex-start; flex-direction: column; }
+  .timeline-list-actions { justify-content: flex-start; }
+}
