@@ -19,6 +19,10 @@ All notable changes to ImpactGraph Resilience are documented here.
 - Draft analysis and simulation reuse bounded LRU caches keyed by canonical architecture content.
 - Release workflow distinguishes preview versions from stable versions and attaches a separately versioned web workbench archive.
 - Frontend and Python package versions are checked for consistency.
+- Pin external GitHub Actions dependencies to immutable commit SHAs in CI, release, the reusable composite action, and maintained examples.
+- Verify wheel and source-distribution installation on a separate clean GitHub Actions runner after the Python matrix and frontend checks pass.
+- Include the authoritative 1.0 release checklist in the source distribution and exclude superseded alpha-only release documents.
+- Require the release workflow's commit to be reachable from main and verify the packaged web archive with SHA-256 checksums.
 
 ### Fixed
 - Weight Monte Carlo availability by elapsed time for partial final intervals and apply stochastic state transitions at interval boundaries rather than one sample early.
@@ -26,12 +30,6 @@ All notable changes to ImpactGraph Resilience are documented here.
 - Compare component-level single-point-of-failure summaries only over critical capabilities present in both architectures, so adding or removing a target capability alone cannot masquerade as a resilience change.
 - Enforce per-read and total HTTP request-body deadlines, reject duplicate/malformed/mismatched Content-Length headers, and reject excessively nested Terraform JSON snapshots.
 - Escape untrusted free-form text in Markdown reports to prevent HTML and heading injection.
-
-### Changed
-- Pin external GitHub Actions dependencies to immutable commit SHAs in CI, release, the reusable composite action, and maintained examples.
-- Verify wheel and source-distribution installation on a separate clean GitHub Actions runner after the Python matrix and frontend checks pass.
-- Include the authoritative 1.0 release checklist in the source distribution and exclude superseded alpha-only release documents.
-- Require the release workflow's commit to be reachable from main and verify the packaged web archive with SHA-256 checksums.
 
 ### Security
 - Bound Prometheus exposition, sample, line, label, mapping, timestamp, request-body, and saved-report sizes.
