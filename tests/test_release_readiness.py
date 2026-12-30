@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
+import re
 
 import yaml
 from fastapi.testclient import TestClient
@@ -121,3 +123,16 @@ def test_parent_domain_impact_lists_components_in_descendant_domains():
         "payment-provider",
         "purchase-capability",
     }
+
+
+
+def test_frontend_package_version_matches_python_distribution_version():
+    root = Path(__file__).resolve().parents[1]
+    package = json.loads((root / "web/package.json").read_text(encoding="utf-8"))
+    match = re.fullmatch(r"(\d+\.\d+\.\d+)(a|b|rc)(\d+)", __version__)
+    if match:
+        stage = {"a": "alpha", "b": "beta", "rc": "rc"}[match.group(2)]
+        expected = f"{match.group(1)}-{stage}.{match.group(3)}"
+    else:
+        expected = __version__
+    assert package["version"] == expected
