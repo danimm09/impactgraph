@@ -197,7 +197,7 @@ def test_source_distribution_excludes_superseded_alpha_release_documents():
 def test_readme_relative_markdown_links_resolve_to_repository_files():
     root = Path(__file__).resolve().parents[1]
     readme = (root / "README.md").read_text(encoding="utf-8")
-    targets = re.findall(r"\\]\(([^)]+)\\)", readme)
+    targets = re.findall(r"\]\(([^)]+)\)", readme)
 
     for target in targets:
         target = target.split("#", 1)[0].strip()
