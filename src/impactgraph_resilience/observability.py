@@ -37,7 +37,7 @@ _SAMPLE_PREFIX = re.compile(
     r"^(?P<metric>[a-zA-Z_:][a-zA-Z0-9_:]*)"
     r"(?:\{(?P<labels>.*)\})?\s+"
     r"(?P<value>[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)"
-    r"(?:\s+(?P<timestamp>[0-9]+(?:\.[0-9]+)?))?$"
+    r"(?:\s+(?P<timestamp>(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?))?$"
 )
 
 
@@ -190,7 +190,7 @@ def parse_prometheus_text(exposition: str) -> list[dict[str, Any]]:
             "line": line_number,
         })
         if len(samples) > MAX_PROMETHEUS_SAMPLES:
-            raise ValueError(f"Prometheus exposition exceeds {MAX_PROMETHEUS_SAMPLES} samples")
+            raise ValueError(f"Prometheus exposition exceeds sample limit ({MAX_PROMETHEUS_SAMPLES} samples)")
     return samples
 
 
