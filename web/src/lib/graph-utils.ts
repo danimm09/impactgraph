@@ -1,4 +1,4 @@
-import type { Component, DependencyGroup, State } from '../types'
+import type { Architecture, Component, DependencyGroup, State } from '../types'
 
 export function dependencyGroupLabel(group: DependencyGroup): string {
   if (group.mode === 'quorum') return `QUORUM ${group.min_available ?? 1}/${group.providers.length}`
@@ -50,4 +50,89 @@ export function graphLayoutProfile(nodeCount: number): GraphLayoutProfile {
   if (nodeCount >= 1_500) return 'grid'
   if (nodeCount >= 300) return 'breadthfirst'
   return 'cose'
+}
+
+
+export interface DeclaredDependencyPath {
+  componentIds: string[]
+  groupIds: string[]
+  nodeIds: string[]
+  edgeIds: string[]
+}
+
+/**
+ * Find the shortest directed path using declared consumer -> dependency-group
+ * -> provider edges. This is a topology path, not proof of runtime traffic or
+ * availability semantics.
+ */
+export function shortestDeclaredDependencyPath(
+  architecture: Pick<Architecture, 'components' | 'dependency_groups'>,
+  sourceId: string,
+  targetId: string,
+): DeclaredDependencyPath | null {
+  const componentIds = new Set(architecture.components.map((component) => component.id))
+  if (!componentIds.has(sourceId) || !componentIds.has(targetId)) return null
+  if (sourceId === targetId) {
+    return { componentIds: [sourceId], groupIds: [], nodeIds: [sourceId], edgeIds: [] }
+  }
+
+  const outgoing = new Map<string, Array<{ provider: string; groupId: string }>>()
+  for (const group of architecture.dependency_groups) {
+    if (!componentIds.has(group.consumer)) continue
+    const entries = outgoing.get(group.consumer) || []
+    for (const provider of group.providers) {
+      if (componentIds.has(provider)) entries.push({ provider, groupId: group.id })
+    }
+    outgoing.set(group.consumer, entries)
+  }
+
+  interface Previous {
+    component: string
+    group: string
+  }
+  const queue = [sourceId]
+  const visited = new Set([sourceId])
+  const previous = new Map<string, Previous>()
+  let found = false
+
+  for (let cursor = 0; cursor < queue.length && !found; cursor += 1) {
+    const current = queue[cursor]
+    const next = [...(outgoing.get(current) || [])].sort((a, b) =>
+      a.provider.localeCompare(b.provider) || a.groupId.localeCompare(b.groupId),
+    )
+    for (const edge of next) {
+      if (visited.has(edge.provider)) continue
+      visited.add(edge.provider)
+      previous.set(edge.provider, { component: current, group: edge.groupId })
+      if (edge.provider === targetId) {
+        found = true
+        break
+      }
+      queue.push(edge.provider)
+    }
+  }
+  if (!found) return null
+
+  const reversedComponents = [targetId]
+  const reversedGroups: string[] = []
+  let current = targetId
+  while (current !== sourceId) {
+    const step = previous.get(current)
+    if (!step) return null
+    reversedGroups.push(step.group)
+    current = step.component
+    reversedComponents.push(current)
+  }
+  const components = reversedComponents.reverse()
+  const groups = reversedGroups.reverse()
+  const nodeIds: string[] = [components[0]]
+  const edgeIds: string[] = []
+  for (let index = 0; index < groups.length; index += 1) {
+    nodeIds.push(\`dependency-group:\${groups[index]}\`, components[index + 1])
+    edgeIds.push(
+      \`consumer:\${groups[index]}\`,
+      \`provider:\${groups[index]}:\${components[index + 1]}\`,
+    )
+  }
+  return { componentIds: components, groupIds: groups, nodeIds, edgeIds }
 }
