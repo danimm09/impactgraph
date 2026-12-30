@@ -12,7 +12,7 @@
 
 A local-first architecture resilience engine with deterministic static failure simulation, causal traces, resilience contracts, and architecture diff analysis.
 
-[Quick start](#quick-start) · [Configuration](docs/configuration.md) · [Algorithms](docs/algorithms.md) · [Architecture](docs/architecture.md) · [GitHub Actions](docs/github-actions.md) · [Roadmap](ROADMAP.md)
+[Quick start](#quick-start) · [Importers](docs/importers.md) · [Configuration](docs/configuration.md) · [Algorithms](docs/algorithms.md) · [Architecture](docs/architecture.md) · [GitHub Actions](docs/github-actions.md) · [Roadmap](ROADMAP.md)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
@@ -53,7 +53,8 @@ It helps answer questions such as:
 - Resilience contracts with target-state, availability, and aggregate impact assertions.
 - Architecture Diff Engine that compares components, dependency groups, failure-domain hierarchy, common single-component faults, and domain outages, with a CI exit-code gate.
 - Dependency provenance (`declared`, `imported`, `observed`, `inferred`) with evidence requirements for non-declared relationships.
-- Conservative Docker Compose importer that marks `depends_on` as optional/fail-open imported metadata rather than asserting runtime coupling.
+- Conservative Docker Compose, Kubernetes manifest, and Terraform JSON importers with separate human-review reports; uncertain infrastructure references are not silently promoted to guaranteed dependencies.
+- An extensible importer plugin contract through the `impactgraph.importers.v1` Python entry-point group.
 - CLI reports in terminal, JSON, Markdown, HTML, and Mermaid formats.
 - Local FastAPI endpoints with bounded request/model sizes, concurrency guards, and optional bearer authentication for remote service use.
 - React/Cytoscape workbench with overview, architecture explorer, simulation lab, findings, architecture diff, and bounded Minimal Cut Sets analysis.
@@ -125,16 +126,24 @@ impactgraph analyze --model impactgraph-example/impactgraph.yaml --max-scenarios
 
 Analysis checks isolated component outages and every explicitly declared failure-domain outage. Providers with missing domain placement are reported as unknown rather than presumed independent.
 
-### Import Docker Compose
+### Import infrastructure
+
+Docker Compose remains supported through its original command:
 
 ```bash
-impactgraph import-compose compose.yaml \
-  --output impactgraph.imported.yaml \
-  --review-output compose-review.json
-impactgraph validate impactgraph.imported.yaml
+impactgraph import-compose compose.yaml --output architecture.yaml --review-output review.json
 ```
 
-The importer preserves service names, networks, profiles, volume references, healthcheck presence, replica metadata, and `depends_on` evidence. The review report calls out Compose semantics that are not safely converted into runtime dependencies or failure domains. Imported startup-order edges remain optional/fail-open until a developer reviews their real runtime meaning.
+Kubernetes manifests (Deployment, StatefulSet, DaemonSet, Job, CronJob, Pod, Service, and Ingress) and Terraform JSON snapshots use the extensible importer interface:
+
+```bash
+impactgraph import kubernetes manifests.yaml --output architecture.yaml --review-output review.json
+terraform show -json plan.tfplan > plan.json
+impactgraph import terraform plan.json --output architecture.yaml --review-output review.json
+impactgraph importers
+```
+
+Kubernetes Service selectors, Ingress backends, and literal service URLs in container environment values may be emitted as inferred relationships. Terraform resource dependencies are kept as provisioning-order review metadata, not runtime edges. No importer assumes that namespaces, regions, zones, or replica counts prove independent failure domains. Review every generated report before using the model for resilience decisions. See [importer formats and plugin contract](docs/importers.md).
 
 ### Find minimal component cut sets
 
@@ -271,7 +280,7 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting guidance and [THREAT_
 - No real chaos experiments or infrastructure mutation.
 - No temporal recovery, retries, circuit-breaker timing, latency, throughput, capacity, or queue dynamics.
 - No Monte Carlo probability claims.
-- Docker Compose import is intentionally conservative; Kubernetes/Terraform importers are not included yet.
+- Infrastructure import is static and review-oriented: no cluster/cloud API discovery, raw Terraform HCL parsing, apply operations, runtime dependency proof, or automatic failure-domain inference.
 - Minimal cut sets are bounded to component-level outages, critical capabilities, a configured maximum order, a hard simulation budget, and a hard candidate-combination budget; failure-domain combinations are analyzed separately.
 - Architecture diff compares common single-component faults and common critical capabilities; it is not a full equivalence or multi-fault proof.
 - No user accounts, role-based access, or multi-user collaboration. The built-in bearer token is a service credential for remote API clients, not an internet-facing identity system.
