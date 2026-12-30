@@ -21,7 +21,7 @@ from .cut_sets import find_minimal_cut_sets
 from .diff import diff_architectures
 from .graph import find_cycles
 from .importers import available_importers, inspect_docker_compose, inspect_importer
-from .loader import ModelLoadError, load_architecture, load_policies, load_scenario
+from .loader import ModelLoadError, load_architecture, load_policies, load_scenario, load_temporal_scenario
 from .reporters import (
     analysis_markdown,
     diff_markdown,
@@ -32,6 +32,7 @@ from .reporters import (
 )
 from .sarif import contracts_to_sarif
 from .simulation import SimulationEngine, SimulationError
+from .temporal import TemporalSimulationEngine
 
 app = typer.Typer(
     name="impactgraph",
@@ -514,6 +515,46 @@ def serve(
         access_log=False,
     )
 
+
+
+@app.command("simulate-timeline")
+def simulate_timeline(
+    model: Path = typer.Option(..., "--model", "-m", exists=True, readable=True, help="Architecture YAML file."),
+    scenario: Path = typer.Argument(..., exists=True, readable=True, help="Temporal scenario YAML file."),
+    format: str = typer.Option("json", "--format", help="json or markdown."),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Optional output file."),
+) -> None:
+    """Run deterministic fault and recovery events across a bounded timeline."""
+    try:
+        timeline = load_temporal_scenario(scenario)
+        result = TemporalSimulationEngine(load_architecture(model)).run(timeline).to_dict()
+    except (ModelLoadError, SimulationError, ValueError) as exc:
+        console.print(f"[red]Temporal simulation failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    if format == "json":
+        rendered = to_json(result)
+    elif format == "markdown":
+        lines = [
+            f"# Temporal simulation: {result['scenario']['name']}",
+            "",
+            f"- Duration: {result['summary']['duration_ms']} ms",
+            f"- Samples: {result['summary']['sample_count']}",
+            "",
+            "## Time in each state",
+            "",
+            "| Component | Healthy (ms) | Degraded (ms) | Unavailable (ms) |",
+            "|---|---:|---:|---:|",
+        ]
+        for component_id, durations in result["duration_by_component_ms"].items():
+            lines.append(
+                f"| {component_id} | {durations['HEALTHY']} | "
+                f"{durations['DEGRADED']} | {durations['UNAVAILABLE']} |"
+            )
+        rendered = "\n".join(lines) + "\n"
+    else:
+        console.print("[red]Unsupported format. Choose json or markdown.[/red]")
+        raise typer.Exit(code=2)
+    _write_or_print(rendered, output)
 
 
 @app.command("diff")
