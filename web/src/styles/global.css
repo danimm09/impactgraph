@@ -322,3 +322,7 @@ h2 { font: 650 13px Inter, ui-sans-serif, sans-serif; margin-bottom: 5px; color:
 .timeline-additional-row input:focus, .timeline-additional-row select:focus { outline: 2px solid rgba(84,203,187,.3); border-color: #54cbbb; }
 .timeline-additional-row .timeline-field-row { grid-template-columns: repeat(3,minmax(0,1fr)); }
 @media (max-width: 560px) { .timeline-additional-row .timeline-field-row { grid-template-columns: 1fr; } }
+
+
+.timeline-import-button { position: relative; overflow: hidden; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.timeline-import-button input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
