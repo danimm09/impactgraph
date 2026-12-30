@@ -7,6 +7,7 @@ probability distributions.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any, Literal
 
 from pydantic import Field, model_validator
@@ -17,7 +18,7 @@ from .simulation import SimulationEngine, SimulationError
 MAX_TEMPORAL_DURATION_MS = 86_400_000
 MAX_TEMPORAL_EVENTS = 500
 MAX_TEMPORAL_SAMPLES = 2_000
-MAX_TEMPORAL_STATE_CELLS = 500_000
+MAX_TEMPORAL_STATE_CELLS = 200_000
 
 
 class TemporalEvent(StrictModel):
@@ -73,6 +74,8 @@ class TemporalScenario(StrictModel):
             raise ValueError("Temporal scenario requires a non-empty scenario.id")
         if len(scenario_id) > 128:
             raise ValueError("Temporal scenario.id cannot exceed 128 characters")
+        if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]*", scenario_id) is None:
+            raise ValueError("Temporal scenario.id must use the architecture ID character set")
         unknown = set(self.scenario) - {"id", "name"}
         if unknown:
             raise ValueError(f"Unknown temporal scenario metadata fields: {', '.join(sorted(unknown))}")
@@ -87,12 +90,17 @@ class TemporalScenario(StrictModel):
         identities = [(event.at_ms, event.key) for event in self.events]
         if len(identities) != len(set(identities)):
             raise ValueError("A temporal scenario may contain only one event per target at each timestamp")
-        points = set(range(0, self.duration_ms + 1, self.sample_interval_ms))
-        points.add(self.duration_ms)
-        points.update(event.at_ms for event in self.events)
-        if len(points) > MAX_TEMPORAL_SAMPLES:
+        point_count = self.duration_ms // self.sample_interval_ms + 1
+        if self.duration_ms % self.sample_interval_ms:
+            point_count += 1
+        additional_event_times = {
+            event.at_ms for event in self.events
+            if event.at_ms != self.duration_ms and event.at_ms % self.sample_interval_ms != 0
+        }
+        point_count += len(additional_event_times)
+        if point_count > MAX_TEMPORAL_SAMPLES:
             raise ValueError(
-                f"Timeline creates {len(points)} sample points; maximum is {MAX_TEMPORAL_SAMPLES}. "
+                f"Timeline creates {point_count} sample points; maximum is {MAX_TEMPORAL_SAMPLES}. "
                 "Increase sample_interval_ms or shorten duration_ms."
             )
         return self
