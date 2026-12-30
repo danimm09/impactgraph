@@ -24,7 +24,7 @@ from .analysis import analyze_architecture
 from .cut_sets import find_minimal_cut_sets
 from .diff import diff_architectures
 from .loader import load_architecture
-from .models import Architecture, Scenario
+from .models import Architecture, Scenario, State
 from .simulation import SimulationEngine, SimulationError
 from .temporal import TemporalScenario, TemporalSimulationEngine
 from .observability import PrometheusObservationMapping, observe_prometheus_snapshot
