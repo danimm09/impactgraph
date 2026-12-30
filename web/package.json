@@ -1,7 +1,7 @@
 {
   "name": "impactgraph-resilience-web",
   "private": true,
-  "version": "0.3.0-alpha.1",
+  "version": "0.3.0-alpha.3",
   "type": "module",
   "engines": {
     "node": ">=22 <23",
