@@ -16,7 +16,7 @@ A local-first architecture resilience engine with deterministic static failure s
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
-![Status](https://img.shields.io/badge/Status-Alpha-orange)
+![Status](https://img.shields.io/badge/Status-Development-blue)
 
 </div>
 
@@ -107,7 +107,7 @@ impactgraph validate impactgraph-example/impactgraph.yaml
 
 Create a temporal scenario file:
 
-\`\`\`yaml
+~~~yaml
 version: 1
 scenario:
   id: payment-recovery
@@ -121,15 +121,15 @@ events:
   - at_ms: 25000
     action: recover
     target: payment-primary
-\`\`\`
+~~~
 
 Run it with:
 
-\`\`\`bash
+~~~bash
 impactgraph simulate-timeline --model architecture.yaml timeline.yaml --format json --output timeline.json
-\`\`\`
+~~~
 
-The API exposes the same engine at \`POST /api/v1/simulate/temporal\`. It evaluates the existing deterministic static engine at each sampling point and exact event boundary, and reports time spent in HEALTHY, DEGRADED, and UNAVAILABLE states. Targets may be components, failure domains, or one dependency edge written as \`group_id::provider_id\`. Recoveries must match an active injected fault.
+The API exposes the same engine at POST /api/v1/simulate/temporal. It evaluates the deterministic static engine at each sampling point and exact event boundary, reporting time spent in HEALTHY, DEGRADED, and UNAVAILABLE states. Targets may be components, failure domains, or a dependency edge written as group_id::provider_id. Recoveries must match an active injected fault.
 
 This is a bounded discrete-event state timeline, not a continuous performance simulator. It does not model latency, throughput, queueing, retries, circuit breakers, recovery policies, or probability distributions.
 
