@@ -18,6 +18,7 @@ Interactive OpenAPI documentation is available at `http://127.0.0.1:8000/docs` i
 | `GET` | `/api/v1/components/{component_id}` | Component details, its dependency groups, and modeled consumers. |
 | `POST` | `/api/v1/simulate` | Strictly validated deterministic scenario. |
 | `POST` | `/api/v1/simulate/temporal` | Bounded deterministic fault/recovery timeline. |
+| `POST` | `/api/v1/simulate/monte-carlo` | Bounded seeded availability estimate from explicit component failure/repair profiles. |
 | `POST` | `/api/v1/analysis/model` | Analyze a client-supplied architecture draft without changing the server model. |
 | `POST` | `/api/v1/simulate/model` | Simulate a scenario against a client-supplied architecture draft, optionally using observed component states. |
 | `POST` | `/api/v1/observations/prometheus` | Import a bounded Prometheus text snapshot using explicit metric and label mappings. |
@@ -88,6 +89,57 @@ When remote binding is enabled, API data routes require `Authorization: Bearer <
 
 Architecture responses include `provenance` and optional `evidence` on each dependency group. `declared` is the default. Imported, observed, or inferred relationships are surfaced by analysis as review findings. Provenance does not silently change simulation semantics.
 
+
+## Monte Carlo simulation
+
+\`POST /api/v1/simulate/monte-carlo\` accepts a client-supplied architecture
+and a nested Monte Carlo request. It returns system availability, a normal-
+approximation 95% confidence interval across independent trial estimates,
+and per-component mean/P05/P50/P95 availability, degraded fraction, and
+unavailable fraction.
+
+Example request:
+
+~~~json
+{
+  "architecture": {
+    "version": 1,
+    "components": [
+      { "id": "api", "criticality": "critical" },
+      { "id": "database", "kind": "database" }
+    ],
+    "dependency_groups": [
+      { "id": "api-database", "consumer": "api", "providers": ["database"], "mode": "all" }
+    ],
+    "failure_domains": []
+  },
+  "request": {
+    "horizon_hours": 24,
+    "sample_interval_minutes": 5,
+    "trials": 100,
+    "seed": 2026,
+    "profiles": [
+      { "component_id": "database", "failure_rate_per_hour": 0.02, "repair_time_hours": 1.5 }
+    ],
+    "system_component_ids": ["api"]
+  }
+}
+~~~
+
+Bounds are 2–500 trials, a maximum of 50,000 total trial sample steps,
+2,000,000 component-sample work units, 2,000 reliability profiles, a horizon
+up to 8,760 hours, and a 1–60 minute sample interval. The endpoint also applies
+the normal 2 MiB request-body and architecture limits and shares the global
+expensive-request concurrency budget.
+
+This is a user-assumption-driven, discrete-time stochastic estimate. It assumes
+independent exponential component failure/repair transitions, does not model
+common-cause or failure-domain correlation, and may miss events between sample
+boundaries. Unprofiled components receive no stochastic transitions.
+DEGRADED counts as available for this availability metric and is reported
+separately. The confidence interval is a normal approximation, not an
+availability guarantee, measured SLO, or forecast. See
+[Monte Carlo assumptions and interpretation](reliability.md).
 
 ## Temporal simulation
 
