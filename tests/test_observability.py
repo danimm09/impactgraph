@@ -74,6 +74,17 @@ def test_prometheus_parser_rejects_invalid_utf8_surrogates():
         parse_prometheus_text(escaped_surrogate_label)
 
 
+def test_observation_mapping_rejects_unbounded_labels_and_state_value_maps():
+    with pytest.raises(ValueError):
+        PrometheusObservationMapping(component_label="x" * 129)
+    with pytest.raises(ValueError):
+        PrometheusObservationMapping(state_metric_name="m" * 257)
+    with pytest.raises(ValueError, match="state_values keys"):
+        PrometheusObservationMapping(state_values={"x" * 33: State.HEALTHY})
+    with pytest.raises(ValueError):
+        PrometheusObservationMapping(state_values={str(index): State.HEALTHY for index in range(101)})
+
+
 def test_observation_maps_explicit_component_states_and_up_fallback():
     report = observe_prometheus_snapshot(
         architecture(),
