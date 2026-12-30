@@ -142,3 +142,8 @@ separate eight-entry LRU caches keyed by canonical serialized architecture
 content. This is bounded response/index reuse, not an incremental graph
 algorithm. Drafts remain client-local unless explicitly sent to this local API;
 the server's configured architecture is never overwritten by these endpoints.
+
+
+## Compatibility policy
+
+See the [API compatibility policy](api-compatibility.md) for versioned contract, schema, and deprecation guarantees intended for the stable 1.x line.
