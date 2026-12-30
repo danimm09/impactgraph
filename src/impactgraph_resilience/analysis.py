@@ -1,15 +1,15 @@
 """Architecture-level resilience analysis using reproducible simulations."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import re
+from dataclasses import dataclass
 from typing import Any
 
 from .graph import find_cycles
+from .indexing import ArchitectureIndex
 from .models import Architecture, Scenario, State, STATE_RANK
 from .simulation import SimulationEngine
-from .indexing import ArchitectureIndex
 
 MAX_ANALYSIS_SCENARIOS = 500
 
