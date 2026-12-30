@@ -57,6 +57,7 @@ It helps answer questions such as:
 - An extensible importer plugin contract through the `impactgraph.importers.v1` Python entry-point group.
 - CLI reports in terminal, JSON, Markdown, HTML, and Mermaid formats.
 - Local FastAPI endpoints with bounded request/model sizes, concurrency guards, and optional bearer authentication for remote service use.
+- Read-only Prometheus text-snapshot ingestion with explicit component/metric mapping, freshness/conflict detection, and observed-state simulation baselines; no live scraping or polling.
 - React/Cytoscape workbench with overview, architecture explorer, failure-domain hierarchy editor, static simulation lab, deterministic Timeline Lab, findings, architecture diff, and bounded Minimal Cut Sets analysis.
 - Graph explorer supports shortest declared dependency-path highlighting, optional compound-node grouping by component kind, fit/zoom/center controls, and a clickable minimap while preserving pan/zoom during ordinary filter changes.
 - Timeline Lab supports multiple fault/recovery windows, local scenario save/load, JSON import/export, bounded browser-local run history, replay, and state-duration comparisons.
@@ -337,7 +338,7 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting guidance and [THREAT_
 
 ## Limitations
 
-- No live production discovery or telemetry ingestion.
+- No live production discovery, scraping, or polling. Prometheus telemetry is accepted only as a user-supplied bounded text snapshot.
 - No real chaos experiments or infrastructure mutation.
 - Temporal simulation is currently discrete, deterministic fault/recovery scheduling; it does not model retries, circuit-breaker timing, latency, throughput, capacity, or queue dynamics.
 - No Monte Carlo probability claims.
