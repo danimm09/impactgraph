@@ -174,3 +174,31 @@ def test_spof_is_resolved_when_a_common_capability_moves_to_an_independent_provi
     assert result["resilience"]["resolved_single_points_of_failure"] == ["primary-db"]
     assert result["resilience"]["new_single_points_of_failure"] == ["backup-db"]
 
+
+def test_adding_a_critical_capability_does_not_create_a_comparable_new_spof():
+    before = Architecture.model_validate({
+        "version": 1,
+        "components": [{"id": "database", "kind": "database"}],
+        "dependency_groups": [],
+    })
+    after = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {"id": "database", "kind": "database"},
+            {"id": "checkout", "kind": "capability", "criticality": "critical"},
+        ],
+        "dependency_groups": [{
+            "id": "checkout-database",
+            "consumer": "checkout",
+            "providers": ["database"],
+            "mode": "all",
+        }],
+    })
+
+    result = diff_architectures(before, after)
+
+    assert result["structural_changes"]["components"]["added"] == ["checkout"]
+    assert result["resilience"]["compared_critical_capabilities"] == 0
+    assert result["resilience"]["new_single_points_of_failure"] == []
+    assert result["summary"]["new_single_points_of_failure"] == 0
+

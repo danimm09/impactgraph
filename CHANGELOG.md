@@ -20,15 +20,29 @@ All notable changes to ImpactGraph Resilience are documented here.
 - Release workflow distinguishes preview versions from stable versions and attaches a separately versioned web workbench archive.
 - Frontend and Python package versions are checked for consistency.
 
+### Fixed
+- Weight Monte Carlo availability by elapsed time for partial final intervals and apply stochastic state transitions at interval boundaries rather than one sample early.
+- Preserve maximal independent root causes in propagation traces, including overlapping equal-severity faults; prevent ineffective or weaker causes from being reported as the reason for a worse state.
+- Compare component-level single-point-of-failure summaries only over critical capabilities present in both architectures, so adding or removing a target capability alone cannot masquerade as a resilience change.
+- Enforce per-read and total HTTP request-body deadlines, reject duplicate/malformed/mismatched Content-Length headers, and reject excessively nested Terraform JSON snapshots.
+- Escape untrusted free-form text in Markdown reports to prevent HTML and heading injection.
+
+### Changed
+- Pin external GitHub Actions dependencies to immutable commit SHAs in CI, release, the reusable composite action, and maintained examples.
+- Verify wheel and source-distribution installation on a separate clean GitHub Actions runner after the Python matrix and frontend checks pass.
+- Include the authoritative 1.0 release checklist in the source distribution and exclude superseded alpha-only release documents.
+- Require the release workflow's commit to be reachable from main and verify the packaged web archive with SHA-256 checksums.
+
 ### Security
 - Bound Prometheus exposition, sample, line, label, mapping, timestamp, request-body, and saved-report sizes.
 - Reject malformed UTF-8, non-finite/out-of-range timestamps, ambiguous samples, and duplicate keys in observation JSON files.
 - Keep Prometheus ingestion snapshot-only: no scraping, polling, credentials, or infrastructure mutation.
+- Enforce per-read and total HTTP body-read deadlines and strict Content-Length checks; bound Terraform JSON nesting and normalize parser recursion failures.
+- Escape untrusted free-form values in Markdown reports before rendering.
 
 ## [0.3.0a3] - 2026-12-30
 
 ### Fixed
-- Project component-level SPOF comparison onto critical capabilities shared by both architectures, so removing a capability cannot masquerade as resolving its former single-point dependency.
 - Correct resilience diff semantics: failure-domain outage outcomes are compared only for IDs shared by both architecture versions; one-sided domains are explicitly reported as non-comparable.
 - Include descendants in the affected-component list for parent failure-domain outage findings.
 - Fix CLI terminal analysis cycle-count rendering and create missing parent directories for Mermaid graph exports.
