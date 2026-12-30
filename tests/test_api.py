@@ -428,26 +428,44 @@ def test_api_monte_carlo_endpoint_enforces_sample_step_budget():
 def test_api_request_guard_enforces_total_body_deadline_for_slow_drip(monkeypatch):
     from impactgraph_resilience import api as api_module
 
+    class FakeClock:
+        now = 0.0
+
+        def time(self):
+            return self.now
+
+    clock = FakeClock()
     monkeypatch.setattr(api_module, "BODY_READ_TIMEOUT_SECONDS", 0.05)
     monkeypatch.setattr(api_module, "BODY_READ_TOTAL_TIMEOUT_SECONDS", 0.02)
+    monkeypatch.setattr(api_module.asyncio, "get_running_loop", lambda: clock)
 
     invoked = False
     sent = []
-    calls = 0
+    attempts = 0
 
     async def app(scope, receive, send):
         nonlocal invoked
         invoked = True
 
     async def receive():
-        nonlocal calls
-        calls += 1
-        await asyncio.sleep(0.009)
         return {"type": "http.request", "body": b"x", "more_body": True}
+
+    async def fake_wait_for(awaitable, timeout):
+        nonlocal attempts
+        attempts += 1
+        simulated_chunk_delay = 0.015
+        if simulated_chunk_delay >= timeout:
+            awaitable.close()
+            clock.now += timeout
+            raise asyncio.TimeoutError
+        result = await awaitable
+        clock.now += simulated_chunk_delay
+        return result
 
     async def send(message):
         sent.append(message)
 
+    monkeypatch.setattr(api_module.asyncio, "wait_for", fake_wait_for)
     middleware = api_module.RequestGuardMiddleware(app)
     asyncio.run(middleware(
         {"type": "http", "method": "POST", "path": "/api/v1/simulate", "headers": []},
@@ -457,9 +475,8 @@ def test_api_request_guard_enforces_total_body_deadline_for_slow_drip(monkeypatc
 
     response_start = next(message for message in sent if message["type"] == "http.response.start")
     assert response_start["status"] == 408
-    assert calls >= 2
+    assert attempts == 2
     assert invoked is False
-
 
 def test_api_request_guard_rejects_mismatched_and_duplicate_content_length():
     from impactgraph_resilience import api as api_module
