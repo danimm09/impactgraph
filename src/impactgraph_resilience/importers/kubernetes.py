@@ -269,17 +269,13 @@ def inspect_kubernetes(path: str | Path) -> tuple[Architecture, dict[str, Any]]:
             + ", ".join(sorted(SUPPORTED_KINDS))
         )
 
-    component_by_identity = {
-        (item.id.split("-")[1] if False else item.name): item.id for item in components
-    }
-    del component_by_identity
-    service_documents = {
-        (namespace, name): document
-        for document in documents
-        if (identity := _identity(document)) is not None
-        and identity[0] == "Service"
-        and (namespace := identity[1], name := identity[2]) in service_ids
-    }
+    service_documents: dict[tuple[str, str], dict[str, Any]] = {}
+    for document in documents:
+        identity = _identity(document)
+        if identity is not None and identity[0] == "Service":
+            service_key = (identity[1], identity[2])
+            if service_key in service_ids:
+                service_documents[service_key] = document
     inferred_pairs: set[tuple[str, str]] = set()
 
     workload_count_by_service: dict[tuple[str, str], list[str]] = {}
