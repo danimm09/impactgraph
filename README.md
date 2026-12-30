@@ -62,6 +62,7 @@ It helps answer questions such as:
 - Timeline Lab supports multiple fault/recovery windows, local scenario save/load, JSON import/export, bounded browser-local run history, replay, and state-duration comparisons.
 - Failure-domain workspace supports hierarchical parents, cycle-safe edits, component membership, local architecture drafts, JSON import/export, and direct draft analysis and outage simulation without mutating the server's startup model.
 - Draft analysis and simulation endpoints accept a client-supplied architecture under the same API limits; bounded eight-entry LRU caches reuse analyses and simulation indexes by canonical model content.
+- Read-only Prometheus text snapshot ingestion maps explicitly configured component-state or binary `up` metrics, reports stale/ambiguous/unmapped samples, and can seed what-if simulations with observed states.
 - Packaged e-commerce example and JSON schemas.
 - Per-analysis immutable graph indexes, optimized path reconstruction, and large-graph benchmark tooling.
 - Minimal component cut-set enumeration with inclusion-minimal pruning, explicit scenario budgets, and structural failure-importance signals.
