@@ -56,12 +56,12 @@ jobs:
               raise SystemExit(f"Release tag {actual!r} does not match package version {expected!r}")
           if event == "workflow_dispatch" and ref != "refs/heads/main":
               raise SystemExit("Manual releases must be dispatched from the main branch.")
-          prerelease = bool(re.search(r"(?:a|b|rc)\\d+$|\\.dev\\d+$", version, re.IGNORECASE))
+          prerelease = bool(re.search(r"(?:a|b|rc)\d+$|\.dev\d+$", version, re.IGNORECASE))
           output = os.environ.get("GITHUB_OUTPUT")
           if not output:
               raise SystemExit("GITHUB_OUTPUT is unavailable; cannot pass release channel to publish job.")
           with open(output, "a", encoding="utf-8") as handle:
-              handle.write(f"prerelease={str(prerelease).lower()}\\n")
+              handle.write(f"prerelease={str(prerelease).lower()}\n")
           print(f"Validated {actual} from {ref}; prerelease={prerelease}")
           PY
       - name: Install project and release dependencies
