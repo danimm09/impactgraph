@@ -155,6 +155,7 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
       criticality: newComponentCriticality as DraftComponent['criticality'],
       initial_state: newComponentInitialState,
       failure_domains: [],
+      tags: [],
     }
     persistDraft({ ...draft, components: [...draft.components, component] })
     setSelectedComponentId(id)
