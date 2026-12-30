@@ -138,8 +138,3 @@ def load_temporal_scenario(path: str | Path):
 
     return _parse(path, TemporalScenario)
 
-
-def load_temporal_scenario(path: str | Path):
-    from .temporal import TemporalScenario
-
-    return _parse(path, TemporalScenario)
