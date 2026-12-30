@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .models import Architecture, PolicyFile, Scenario, State, STATE_RANK
+from .models import STATE_RANK, Architecture, PolicyFile, Scenario, State
 from .simulation import SimulationEngine
 
 
