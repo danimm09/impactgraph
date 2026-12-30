@@ -2,14 +2,13 @@ from __future__ import annotations
 
 import pytest
 
-from impactgraph_resilience.models import Architecture, State
+from impactgraph_resilience.models import Architecture, Scenario, State
 from impactgraph_resilience.observability import (
     PrometheusObservationMapping,
     observe_prometheus_snapshot,
     parse_prometheus_text,
 )
 from impactgraph_resilience.simulation import SimulationEngine, SimulationError
-from impactgraph_resilience.models import Scenario
 
 
 def architecture() -> Architecture:
