@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.responses import JSONResponse
 
 from impactgraph_resilience import __version__
+
 from .analysis import analyze_architecture
 from .cut_sets import find_minimal_cut_sets
 from .diff import diff_architectures
