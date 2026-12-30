@@ -65,6 +65,14 @@ jobs:
           .dist-venv/bin/impactgraph --version
           .dist-venv/bin/impactgraph example --output "${RUNNER_TEMP}/impactgraph-wheel-example"
           .dist-venv/bin/impactgraph validate "${RUNNER_TEMP}/impactgraph-wheel-example/impactgraph.yaml"
+      - name: Smoke-test installed source distribution outside the source tree
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: |
+          python -m venv .dist-sdist-venv
+          uv pip install --python .dist-sdist-venv/bin/python dist/*.tar.gz
+          .dist-sdist-venv/bin/impactgraph --version
+          .dist-sdist-venv/bin/impactgraph example --output "${RUNNER_TEMP}/impactgraph-sdist-example"
+          .dist-sdist-venv/bin/impactgraph validate "${RUNNER_TEMP}/impactgraph-sdist-example/impactgraph.yaml"
 
   frontend:
     runs-on: ubuntu-latest
