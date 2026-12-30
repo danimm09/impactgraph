@@ -40,7 +40,7 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 - [ ] Live metric scraping/stream adapters and multi-snapshot time-window evidence (the current adapter never connects to or polls a Prometheus server).
 - [x] Bounded deterministic discrete-event fault/recovery timeline with dependency-edge injection, event-boundary sampling, and exact state dwell-time accounting.
 - [ ] Extend the temporal engine with retry and circuit-breaker policies, latency/throughput/capacity models, and queue dynamics.
-- [ ] Reproducible user-supplied Monte Carlo distributions without universal probability claims.
+- [x] Reproducible, seeded user-supplied Monte Carlo availability estimates with bounded exponential failure/repair profiles, system and component distributions, and explicit assumption warnings; no universal or observed failure probabilities are claimed.
 - [x] Versioned /api/v1 routes and a documented compatibility/deprecation policy for the 1.x line; final stable behavior remains gated on cross-platform and independent review.
 - [ ] Complete cross-platform CI validation on Ubuntu, Windows, and macOS with Python 3.11–3.13 on the final release candidate; an independent semantics/security review also remains required for v1.0.
 - [x] Reproducible frontend lockfile and locked CI installation.
