@@ -1,4 +1,5 @@
 """Command-line interface for ImpactGraph Resilience."""
+
 from __future__ import annotations
 
 import ipaddress
