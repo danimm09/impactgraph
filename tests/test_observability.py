@@ -51,6 +51,27 @@ def test_prometheus_parser_decodes_escaped_label_values():
     assert samples[0]["labels"]["note"] == 'first line\nsecond line with "quote"'
 
 
+@pytest.mark.parametrize(
+    "sample",
+    [
+        'up{impactgraph_component_id="api"} 1 1e999',
+        'up{impactgraph_component_id="api"} 1 9223372036854775808',
+        'up{impactgraph_component_id="api"} 1 1.7e308',
+    ],
+)
+def test_prometheus_parser_rejects_non_finite_or_out_of_range_timestamps(sample: str):
+    with pytest.raises(ValueError, match="Invalid numeric sample"):
+        parse_prometheus_text(sample)
+
+
+def test_prometheus_parser_rejects_invalid_utf8_surrogates():
+    with pytest.raises(ValueError, match="valid UTF-8"):
+        parse_prometheus_text("up{impactgraph_component_id=\\"api\\"} 1\\ud800")
+
+    with pytest.raises(ValueError, match="valid UTF-8"):
+        parse_prometheus_text(r'up{note="\\uD800"} 1')
+
+
 def test_observation_maps_explicit_component_states_and_up_fallback():
     report = observe_prometheus_snapshot(
         architecture(),
