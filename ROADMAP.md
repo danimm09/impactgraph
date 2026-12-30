@@ -22,10 +22,14 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 - [x] Frontend API timeout/cancellation/error handling and utility tests.
 - [x] Package examples, generated JSON schemas, reusable GitHub Actions integration, and regression tests.
 
+## v0.4 — infrastructure import foundations
+
+- [x] Conservative Kubernetes manifest importer for workloads, Services, and Ingress resources, with explicit inferred relationships and review output.
+- [x] Terraform JSON snapshot importer with nested-module traversal, managed-resource mapping, and provisioning-order review metadata; no HCL execution or runtime-edge assumptions.
+- [x] Third-party importer entry-point contract with validation of plugin outputs and explicit trust warnings.
+
 ## Future work
 
-- [ ] Kubernetes and Terraform importers with provenance and explicit review reports.
-- [ ] Importer SDK and plugin contract.
 - [ ] Scenario editor with save/export flow in the web UI.
 - [ ] Local simulation history and comparison of saved runs.
 - [ ] Graph clustering, minimap, path highlighting, and large-graph viewport controls.
