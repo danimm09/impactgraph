@@ -10,6 +10,7 @@ Current candidate: `0.3.0a3` in both `pyproject.toml` and `impactgraph_resilienc
 - [x] Python coverage gate, Ruff, dependency audit, and generated-schema verification pass.
 - [x] Frontend tests, TypeScript type-check, and production build pass on the review branch.
 - [x] Package metadata and module version match; CI enforces this invariant.
+- [x] Commit `uv.lock` and run Python CI/release installs with `uv sync --locked`.
 - [x] The review branch is based directly on `main` and has no behind commits.
 
 ## Required before release
@@ -30,4 +31,4 @@ Only after every required item above is complete:
 3. Let `.github/workflows/release.yml` run the test suite, dependency audit, schema check, wheel smoke test, locked frontend build, and resource verification.
 4. Review the GitHub prerelease and attached Python distributions.
 
-The release workflow requires the committed `web/package-lock.json`, uses `npm ci`, checks Python/npm dependency advisories, and rebuilds the frontend from the lockfile. ImpactGraph remains an alpha, model-based architecture analysis tool: it does not observe production, execute chaos experiments, or infer real-world failure probabilities.
+The release workflow requires the committed `uv.lock` and `web/package-lock.json`, uses `uv sync --locked` and `npm ci`, checks Python/npm dependency advisories, and rebuilds both distributions from their committed dependency graphs. ImpactGraph remains an alpha, model-based architecture analysis tool: it does not observe production, execute chaos experiments, or infer real-world failure probabilities.
