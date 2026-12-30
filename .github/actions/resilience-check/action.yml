@@ -16,9 +16,8 @@ inputs:
     required: false
     default: "3.12"
   impactgraph-ref:
-    description: Git ref (tag, branch, or SHA) of the ImpactGraph repository to install.
+    description: Optional override for the ImpactGraph install ref; defaults to the same ref/SHA used to load this action.
     required: false
-    default: "main"
   sarif-output:
     description: Path where the SARIF report will be written.
     required: false
@@ -31,13 +30,13 @@ runs:
   using: composite
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v7
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
       with:
         python-version: ${{ inputs.python-version }}
     - name: Install ImpactGraph
       shell: bash
       env:
-        IMPACTGRAPH_REF: ${{ inputs.impactgraph-ref }}
+        IMPACTGRAPH_REF: ${{ inputs.impactgraph-ref || github.action_ref }}
       run: python -m pip install "git+https://github.com/danimm09/impactgraph.git@${IMPACTGRAPH_REF}"
     - name: Run resilience contracts and create reports
       shell: bash
@@ -101,7 +100,7 @@ runs:
         PY
     - name: Upload SARIF to GitHub code scanning
       if: ${{ always() && inputs.upload-sarif == 'true' }}
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3
       with:
         sarif_file: ${{ inputs.sarif-output }}
         category: impactgraph-resilience
