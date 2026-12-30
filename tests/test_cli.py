@@ -400,3 +400,48 @@ def test_simulate_observed_command_rejects_duplicate_report_keys(tmp_path: Path)
     ])
     assert result.exit_code == 2
     assert "Duplicate JSON object key" in result.stdout
+
+
+
+def test_monte_carlo_command_writes_reproducible_availability_report(tmp_path: Path):
+    profile = tmp_path / "reliability.json"
+    profile.write_text(json.dumps({
+        "horizon_hours": 1,
+        "sample_interval_minutes": 5,
+        "trials": 5,
+        "seed": 77,
+        "profiles": [{
+            "component_id": "payment-primary",
+            "failure_rate_per_hour": 0,
+            "repair_time_hours": 1,
+        }],
+    }), encoding="utf-8")
+    output = tmp_path / "reports" / "monte-carlo.json"
+    result = runner.invoke(app, [
+        "monte-carlo",
+        "--model", str(MODEL),
+        str(profile),
+        "--output", str(output),
+    ])
+    assert result.exit_code == 0, result.stdout
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["seed"] == 77
+    assert report["summary"]["trials"] == 5
+    assert report["system_availability"] == 1.0
+
+
+def test_monte_carlo_command_rejects_unknown_component_profiles(tmp_path: Path):
+    profile = tmp_path / "invalid.json"
+    profile.write_text(json.dumps({
+        "horizon_hours": 1,
+        "sample_interval_minutes": 5,
+        "trials": 2,
+        "profiles": [{
+            "component_id": "does-not-exist",
+            "failure_rate_per_hour": 1,
+            "repair_time_hours": 1,
+        }],
+    }), encoding="utf-8")
+    result = runner.invoke(app, ["monte-carlo", "--model", str(MODEL), str(profile)])
+    assert result.exit_code == 2
+    assert "Reliability profiles reference unknown component" in result.stdout
