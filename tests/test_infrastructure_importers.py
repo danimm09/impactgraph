@@ -7,8 +7,13 @@ import pytest
 from typer.testing import CliRunner
 
 from impactgraph_resilience.cli import app
-from impactgraph_resilience.importers import available_importers, inspect_kubernetes, inspect_terraform
+from impactgraph_resilience.importers import (
+    available_importers,
+    inspect_kubernetes,
+    inspect_terraform,
+)
 from impactgraph_resilience.loader import ModelLoadError, load_architecture
+from impactgraph_resilience.models import Architecture, Component
 
 runner = CliRunner()
 
@@ -243,3 +248,72 @@ def test_importer_registry_exposes_builtins_and_rejects_unknown_name(tmp_path: P
 
     with pytest.raises(ModelLoadError, match="Unknown importer"):
         inspect_importer("missing", source)
+
+
+
+def test_importer_plugin_entry_point_accepts_an_importer_class(tmp_path: Path, monkeypatch):
+    from impactgraph_resilience.importers import inspect_importer
+    from impactgraph_resilience.importers import base as importer_base
+
+    source = tmp_path / "source.txt"
+    source.write_text("fixture", encoding="utf-8")
+
+    class FixturePlugin:
+        def inspect(self, source_path: Path):
+            assert source_path == source
+            return Architecture(components=[Component(id="plugin-component")]), {
+                "source": source_path.name,
+                "warnings": [],
+            }
+
+    class EntryPoint:
+        name = "fixture"
+
+        def load(self):
+            return FixturePlugin
+
+    monkeypatch.setattr(importer_base, "entry_points", lambda group: [EntryPoint()])
+    assert "fixture" in available_importers()
+    architecture, review = inspect_importer("fixture", source)
+    assert architecture.components[0].id == "plugin-component"
+    assert review["source"] == "source.txt"
+
+
+def test_importer_plugin_rejects_an_invalid_contract(tmp_path: Path, monkeypatch):
+    from impactgraph_resilience.importers import inspect_importer
+    from impactgraph_resilience.importers import base as importer_base
+
+    source = tmp_path / "source.txt"
+    source.write_text("fixture", encoding="utf-8")
+
+    class EntryPoint:
+        name = "invalid-fixture"
+
+        def load(self):
+            return lambda source_path: {"not": "an architecture"}
+
+    monkeypatch.setattr(importer_base, "entry_points", lambda group: [EntryPoint()])
+    with pytest.raises(ModelLoadError, match="must return"):
+        inspect_importer("invalid-fixture", source)
+
+
+def test_importer_plugin_rejects_duplicate_entry_point_names(tmp_path: Path, monkeypatch):
+    from impactgraph_resilience.importers import inspect_importer
+    from impactgraph_resilience.importers import base as importer_base
+
+    source = tmp_path / "source.txt"
+    source.write_text("fixture", encoding="utf-8")
+
+    class EntryPoint:
+        name = "duplicate-fixture"
+
+        def load(self):
+            return lambda source_path: (Architecture(components=[Component(id="plugin")]), {})
+
+    monkeypatch.setattr(
+        importer_base,
+        "entry_points",
+        lambda group: [EntryPoint(), EntryPoint()],
+    )
+    with pytest.raises(ModelLoadError, match="Multiple installed plugins"):
+        inspect_importer("duplicate-fixture", source)
