@@ -194,7 +194,6 @@ def diff_architectures(
             "improvements": improvements,
             "failure_domain_regressions": domain_regressions,
             "failure_domain_improvements": domain_improvements,
-            "uncompared_failure_domains": uncompared_failure_domains,
             "compared_failure_targets": len(compared_targets),
             "compared_failure_domains": len(all_domains) if simulation_comparison_supported else 0,
             "uncompared_failure_domains": uncompared_failure_domains,
