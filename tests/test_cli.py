@@ -445,3 +445,23 @@ def test_monte_carlo_command_rejects_unknown_component_profiles(tmp_path: Path):
     result = runner.invoke(app, ["monte-carlo", "--model", str(MODEL), str(profile)])
     assert result.exit_code == 2
     assert "Reliability profiles reference unknown component" in result.stdout
+
+
+
+def test_monte_carlo_command_rejects_duplicate_request_keys(tmp_path: Path):
+    profile = tmp_path / "duplicate.json"
+    profile.write_text(
+        '{"horizon_hours":1,"horizon_hours":2,"sample_interval_minutes":5,"trials":2}',
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, ["monte-carlo", "--model", str(MODEL), str(profile)])
+    assert result.exit_code == 2
+    assert "Duplicate JSON object key" in result.stdout
+
+
+def test_monte_carlo_command_rejects_requests_over_the_file_size_limit(tmp_path: Path):
+    profile = tmp_path / "oversized.json"
+    profile.write_text(" " * (256 * 1024 + 1), encoding="utf-8")
+    result = runner.invoke(app, ["monte-carlo", "--model", str(MODEL), str(profile)])
+    assert result.exit_code == 2
+    assert "256 KiB safety limit" in result.stdout
