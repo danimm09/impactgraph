@@ -82,7 +82,7 @@ git clone https://github.com/danimm09/impactgraph.git
 cd impactgraph
 
 # Recommended development install
-uv sync --extra web --extra dev
+uv sync --locked --extra web --extra dev
 
 # Or install the Python CLI and optional local API
 python -m venv .venv
@@ -241,7 +241,7 @@ See [API reference](docs/api.md).
 ## Development
 
 ```bash
-uv sync --extra web --extra dev
+uv sync --locked --extra web --extra dev
 uv run pytest
 uv run ruff check src tests
 uv run mypy src/impactgraph_resilience
