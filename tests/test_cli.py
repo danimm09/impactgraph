@@ -365,3 +365,36 @@ def test_simulate_observed_command_rejects_unknown_component_ids(tmp_path: Path)
     ])
     assert result.exit_code == 2
     assert "Observed states reference unknown component" in result.stdout
+
+
+
+def test_observe_prometheus_command_rejects_duplicate_mapping_keys(tmp_path: Path):
+    snapshot = tmp_path / "metrics.prom"
+    snapshot.write_text('up{impactgraph_component_id="api"} 1\n', encoding="utf-8")
+    mapping = tmp_path / "mapping.json"
+    mapping.write_text(
+        '{"component_label":"impactgraph_component_id","component_label":"service"}',
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, [
+        "observe-prometheus", "--model", str(MODEL), str(snapshot),
+        "--mapping", str(mapping),
+    ])
+    assert result.exit_code == 2
+    assert "Duplicate JSON object key" in result.stdout
+
+
+def test_simulate_observed_command_rejects_duplicate_report_keys(tmp_path: Path):
+    scenario_path = tmp_path / "scenario.yaml"
+    scenario_path.write_text("scenario: {id: duplicate}\\nfaults: []\\n", encoding="utf-8")
+    observation_path = tmp_path / "observations.json"
+    observation_path.write_text(
+        '{"components":{},"components":{"payment-primary":{"state":"UNAVAILABLE"}}}',
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, [
+        "simulate-observed", "--model", str(MODEL), str(scenario_path),
+        "--observations", str(observation_path),
+    ])
+    assert result.exit_code == 2
+    assert "Duplicate JSON object key" in result.stdout
