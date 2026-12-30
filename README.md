@@ -57,8 +57,9 @@ It helps answer questions such as:
 - An extensible importer plugin contract through the `impactgraph.importers.v1` Python entry-point group.
 - CLI reports in terminal, JSON, Markdown, HTML, and Mermaid formats.
 - Local FastAPI endpoints with bounded request/model sizes, concurrency guards, and optional bearer authentication for remote service use.
-- React/Cytoscape workbench with overview, architecture explorer, static simulation lab, deterministic Timeline Lab, findings, architecture diff, and bounded Minimal Cut Sets analysis.
+- React/Cytoscape workbench with overview, architecture explorer, failure-domain hierarchy editor, static simulation lab, deterministic Timeline Lab, findings, architecture diff, and bounded Minimal Cut Sets analysis.
 - Timeline Lab supports multiple fault/recovery windows, local scenario save/load, JSON import/export, bounded browser-local run history, replay, and state-duration comparisons.
+- Failure-domain workspace supports hierarchical parents, cycle-safe edits, component membership, local architecture drafts, JSON import/export, and direct draft analysis and outage simulation without mutating the server's startup model.
 - Packaged e-commerce example and JSON schemas.
 - Per-analysis immutable graph indexes, optimized path reconstruction, and large-graph benchmark tooling.
 - Minimal component cut-set enumeration with inclusion-minimal pruning, explicit scenario budgets, and structural failure-importance signals.
