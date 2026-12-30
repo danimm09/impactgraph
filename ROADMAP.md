@@ -28,13 +28,14 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 - [x] Terraform JSON snapshot importer with nested-module traversal, managed-resource mapping, and provisioning-order review metadata; no HCL execution or runtime-edge assumptions.
 - [x] Third-party importer entry-point contract with validation of plugin outputs and explicit trust warnings.
 
-## Future work
+## Remaining v1.0 scope and later extensions
 
 - [x] Timeline scenario editor with multiple fault windows, local save/load, JSON import/export, and bounded local run history.
 - [x] Comparison of saved timeline runs with per-component state-duration deltas and architecture-snapshot compatibility checks.
-- [ ] Graph clustering, minimap, path highlighting, and large-graph viewport controls.
+- [x] Graph clustering by component kind, shortest declared-path highlighting, minimap navigation, accessible paginated navigator, and bounded large-graph layout selection.
 - [x] Failure-domain hierarchy editor with parent-cycle protection, component membership assignment, local draft persistence, JSON import/export, and draft analysis/simulation API endpoints.
-- [ ] Incremental analysis cache keyed by architecture/scenario hashes.
+- [x] Bounded eight-entry LRU caches for draft analysis results and simulation-engine indexes, keyed by canonical serialized architecture content.
+- [ ] Incremental/partial graph recomputation keyed by architecture and scenario deltas (current caches reuse complete results/indexes; they do not recompute changed subgraphs).
 - [ ] Runtime observation adapters with bounded time-window evidence.
 - [x] Bounded deterministic discrete-event fault/recovery timeline with dependency-edge injection, event-boundary sampling, and exact state dwell-time accounting.
 - [ ] Extend the temporal engine with retry and circuit-breaker policies, latency/throughput/capacity models, and queue dynamics.
