@@ -220,7 +220,7 @@ class SimulationEngine:
                 )
             try:
                 observed_states = {
-                    component_id: State.parse(state)
+                    component_id: State(state)
                     for component_id, state in initial_states.items()
                 }
             except ValueError as exc:
