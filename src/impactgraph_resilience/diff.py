@@ -1,4 +1,5 @@
 """Architecture model diffing and resilience-regression assessment."""
+
 from __future__ import annotations
 
 from typing import Any
