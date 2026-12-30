@@ -95,7 +95,6 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
     setAnalysis(null)
     setSimulation(null)
     setObservations(null)
-    setObservations(null)
     setError(null)
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
