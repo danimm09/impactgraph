@@ -63,6 +63,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - name: Pin npm 11 for deterministic installs
+        run: npm install --global npm@11.21.3
       - name: Install dependencies
         working-directory: web
         run: npm ci --no-audit --no-fund
