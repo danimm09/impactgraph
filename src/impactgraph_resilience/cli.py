@@ -50,6 +50,7 @@ from .sarif import contracts_to_sarif
 from .simulation import SimulationEngine, SimulationError
 from .temporal import TemporalSimulationEngine
 
+
 def _reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {}
     for key, value in pairs:
