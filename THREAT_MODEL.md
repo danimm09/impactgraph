@@ -18,7 +18,7 @@ ImpactGraph is a local-first, model-based architecture analysis tool. It parses 
 3. User-controlled component IDs, names, descriptions, evidence, and scenario text may flow into reports and UI labels.
 4. Imported topology is not automatically authoritative evidence of runtime dependency.
 5. Prometheus exposition snapshots are untrusted user input; metrics and labels may be malformed, stale, conflicting, or refer to components outside the submitted model.
-5. Browser JavaScript is public: any value compiled into the Vite bundle must be treated as disclosed to every browser user.
+6. Browser JavaScript is public: any value compiled into the Vite bundle must be treated as disclosed to every browser user.
 
 ## Threats and mitigations
 
@@ -26,7 +26,7 @@ ImpactGraph is a local-first, model-based architecture analysis tool. It parses 
 |---|---|---|
 | YAML object construction | `yaml.SafeLoader` subclass; no arbitrary Python object constructors | Parser implementation vulnerabilities remain possible |
 | Duplicate-key ambiguity | Duplicate mapping keys rejected | Aliases and complex valid documents still require bounded parsing |
-| Resource exhaustion | File/body/model limits, bounded Prometheus sample/line/label counts, body-read timeout, expensive-request concurrency limit, cut-set scenario budget | Valid high-complexity graphs may still be computationally expensive |
+| Resource exhaustion | File/body/model limits, bounded Prometheus sample/line/label counts, per-read and total body-read deadlines, strict Content-Length checks, expensive-request concurrency limit, cut-set scenario budget | Valid high-complexity graphs may still be computationally expensive |
 | Cyclic propagation ambiguity | Cyclic graphs detected and refused by simulation and cut-set search | Cycles are not simulated in this release |
 | HTML/diagram injection | Report renderers escape user-controlled strings | Each new renderer must preserve escaping; Mermaid has its own syntax surface |
 | Unauthorized remote API access | Loopback by default; `--allow-remote` requires a server-side bearer token for data routes | Token is a shared service credential; it is not user identity, and TLS/network controls remain external |

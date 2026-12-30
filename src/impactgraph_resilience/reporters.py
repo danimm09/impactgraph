@@ -10,10 +10,19 @@ def to_json(data: Any, *, pretty: bool = True) -> str:
     return json.dumps(data, indent=2 if pretty else None, sort_keys=True, ensure_ascii=False)
 
 
+def _markdown_text(value: Any) -> str:
+    """Render one untrusted value as inert, single-line Markdown text."""
+    normalized = " ".join(str(value).split())
+    escaped = html.escape(normalized, quote=False)
+    for character in ("\\", chr(96), "*", "_", "{", "}", "[", "]", "(", ")", "#", "+", "-", ".", "!", "|", ">"):
+        escaped = escaped.replace(character, "\\" + character)
+    return escaped
+
+
 def simulation_markdown(data: dict[str, Any]) -> str:
     summary = data["summary"]
     lines = [
-        f"# Simulation: {data['scenario']['name']}", "",
+        f"# Simulation: {_markdown_text(data['scenario']['name'])}", "",
         f"- Scenario ID: `{data['scenario']['id']}`",
         f"- Components: **{summary['component_count']}**",
         f"- Affected: **{summary['affected_count']}**",
@@ -29,7 +38,7 @@ def simulation_markdown(data: dict[str, Any]) -> str:
         for event in data["trace"]:
             lines.append(
                 f"- Iteration {event['iteration']}: `{event['component']}` "
-                f"{event['previous_state']} → **{event['new_state']}** — {event['explanation']}"
+                f"{event['previous_state']} → **{event['new_state']}** — {_markdown_text(event['explanation'])}"
             )
     lines += ["", "> Results describe the supplied model and configured assumptions; they are not production observations.", ""]
     return "\n".join(lines)
@@ -50,10 +59,10 @@ def analysis_markdown(data: dict[str, Any]) -> str:
         lines.append("No findings were produced by the configured checks.")
     for finding in data["findings"]:
         lines += [
-            f"### [{finding['severity'].upper()}] {finding['title']}", "",
-            finding["description"], "",
+            f"### [{_markdown_text(finding['severity']).upper()}] {_markdown_text(finding['title'])}", "",
+            _markdown_text(finding["description"]), "",
             f"**Affected:** {', '.join(f'`{item}`' for item in finding['affected_components'])}", "",
-            f"**Recommendation:** {finding['recommendation']}", "",
+            f"**Recommendation:** {_markdown_text(finding['recommendation'])}", "",
         ]
     lines += ["## Assumptions", ""]
     lines.extend(f"- {item}" for item in data["assumptions"])

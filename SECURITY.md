@@ -16,7 +16,7 @@ Please do not publish exploitable vulnerabilities in a public issue. Use GitHub'
 - In remote mode the interactive API docs and OpenAPI schema are disabled. The built-in token is a service credential, not a complete user identity/session system.
 - Never place `IMPACTGRAPH_API_TOKEN` in `VITE_*` variables, frontend source, or any browser bundle. Vite embeds `VITE_*` values into public JavaScript.
 - Remote deployments still require TLS, a trusted reverse proxy, network restrictions, and browser session authentication where a browser UI is exposed.
-- The API enforces body, model-size, and expensive-request concurrency limits; these are defensive ceilings, not guarantees against all denial-of-service conditions.
+- The API enforces body-size, declared-versus-actual Content-Length, per-read and total body-read time, model-size, and expensive-request concurrency limits; these are defensive ceilings, not guarantees against all denial-of-service conditions.
 - Architecture models may reveal internal topology. Do not commit credentials, secrets, customer data, or sensitive production details.
 - Report renderers must escape user-controlled content; security regressions should include malicious-input tests.
 

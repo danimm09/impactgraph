@@ -177,3 +177,60 @@ def test_diff_markdown_discloses_uncompared_one_sided_failure_domains():
     assert "Shared failure domains compared: **0**" in rendered
     assert "Added domains not compared: `new-zone`" in rendered
     assert "Removed domains not compared: None" in rendered
+
+
+def test_markdown_reports_escape_untrusted_html_and_heading_injection():
+    simulation = {
+        "scenario": {
+            "id": "safe-id",
+            "name": '<img src=x onerror="alert(1)">\\n### injected heading',
+        },
+        "summary": {
+            "component_count": 1,
+            "affected_count": 1,
+            "degraded_count": 0,
+            "unavailable_count": 1,
+        },
+        "states": {"api": "UNAVAILABLE"},
+        "trace": [{
+            "iteration": 1,
+            "component": "api",
+            "previous_state": "HEALTHY",
+            "new_state": "UNAVAILABLE",
+            "explanation": '</li>\\n<script>alert(2)</script>',
+        }],
+    }
+    simulation_report = simulation_markdown(simulation)
+
+    assert "<img" not in simulation_report
+    assert "<script>" not in simulation_report
+    assert "&lt;img" in simulation_report
+    assert "&lt;script&gt;" in simulation_report
+    assert "\\n### injected heading" not in simulation_report
+
+    analysis_report = analysis_markdown({
+        "summary": {
+            "components": 1,
+            "dependency_groups": 0,
+            "critical_capabilities": 1,
+            "single_points_of_failure": 0,
+            "findings": 1,
+        },
+        "findings": [{
+            "severity": "warning",
+            "title": '<svg onload="alert(3)">\\n## forged section',
+            "description": '<iframe src="javascript:alert(4)"></iframe>',
+            "affected_components": ["api"],
+            "recommendation": '<script>alert(5)</script>',
+        }],
+        "assumptions": [],
+    })
+
+    assert "<svg" not in analysis_report
+    assert "<iframe" not in analysis_report
+    assert "<script>" not in analysis_report
+    assert "&lt;svg" in analysis_report
+    assert "&lt;iframe" in analysis_report
+    assert "&lt;script&gt;" in analysis_report
+    assert "\\n## forged section" not in analysis_report
+

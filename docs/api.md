@@ -65,7 +65,7 @@ The query parameters are bounded: `max_order` must be 1–4 and `max_scenarios` 
 
 ## Resource and concurrency limits
 
-The API rejects request bodies larger than 2 MiB, limits body-read time, and permits at most two concurrent expensive analysis/simulation requests. Loaded models and diff payloads are bounded to 2,500 components, 10,000 dependency groups, 25,000 provider references, and 5,000 failure domains. The cut-set endpoint has additional order, simulation, and candidate-combination budgets. These are defensive defaults for the built-in workbench API, not a promise that every model at the limit will complete quickly.
+The API rejects request bodies larger than 2 MiB, rejects duplicate or malformed `Content-Length` headers and declared/received length mismatches, applies a 10-second per-chunk idle timeout and a 30-second total body-read deadline, and permits at most two concurrent expensive analysis/simulation requests. Loaded models and diff payloads are bounded to 2,500 components, 10,000 dependency groups, 25,000 provider references, and 5,000 failure domains. The cut-set endpoint has additional order, simulation, and candidate-combination budgets. These are defensive defaults for the built-in workbench API, not a promise that every model at the limit will complete quickly.
 
 ## Authentication and remote binding
 

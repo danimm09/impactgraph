@@ -334,12 +334,12 @@ def test_terraform_import_normalizes_json_parser_recursion_errors(tmp_path: Path
     from impactgraph_resilience.importers import terraform as terraform_importer
 
     source = tmp_path / "parser-depth.json"
-    nested = "[" * 2_000 + "0" + "]" * 2_000
-    source.write_text(
-        '{"planned_values":{"root_module":{"resources":[],"ignored":' + nested + "}}}",
-        encoding="utf-8",
-    )
-    monkeypatch.setattr(terraform_importer, "_check_json_nesting", lambda raw, path: None)
+    source.write_text('{"planned_values":{"root_module":{"resources":[]}}}', encoding="utf-8")
+
+    def raise_recursion_error(*args, **kwargs):
+        raise RecursionError("maximum recursion depth exceeded")
+
+    monkeypatch.setattr(terraform_importer.json, "loads", raise_recursion_error)
     with pytest.raises(ModelLoadError, match="maximum recursion depth"):
         inspect_terraform(source)
 
