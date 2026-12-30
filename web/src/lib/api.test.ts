@@ -88,6 +88,45 @@ describe('API client', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual(payload)
   })
 
+  it('analyzes a supplied architecture draft through the model endpoint', async () => {
+    const architecture = {
+      version: 1,
+      system: { id: 'draft' },
+      components: [{ id: 'api', kind: 'service', criticality: 'critical' }],
+      dependency_groups: [],
+      failure_domains: [],
+    }
+    const result = { summary: { components: 1 }, findings: [], assumptions: [], cycles: [] }
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(result), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(api.analyzeModel(architecture as never)).resolves.toEqual(result)
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/v1/analysis/model')
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual(architecture)
+  })
+
+  it('simulates a supplied architecture draft without changing the server model', async () => {
+    const architecture = {
+      version: 1,
+      system: { id: 'draft' },
+      components: [{ id: 'api', kind: 'service', criticality: 'critical' }],
+      dependency_groups: [],
+      failure_domains: [],
+    }
+    const scenario = { version: 1, scenario: { id: 'draft-fault' }, faults: [{ target: 'api' }] }
+    const result = { states: { api: 'UNAVAILABLE' }, summary: { component_count: 1 } }
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(result), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(api.simulateModel(architecture as never, scenario)).resolves.toEqual(result)
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/v1/simulate/model')
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ architecture, scenario })
+  })
+
   it('propagates caller cancellation as AbortError', async () => {
     vi.stubGlobal('fetch', vi.fn((_url: RequestInfo | URL, init?: RequestInit) => new Promise((_resolve, reject) => {
       init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true })
