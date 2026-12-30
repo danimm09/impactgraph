@@ -57,6 +57,12 @@ class ModelSimulationRequest(BaseModel):
     observed_states: dict[str, State] = Field(default_factory=dict, max_length=MAX_API_COMPONENTS)
 
 
+class MonteCarloSimulationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    architecture: Architecture
+    request: MonteCarloRequest
+
+
 class PrometheusObservationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     architecture: Architecture
@@ -79,7 +85,7 @@ class RequestGuardMiddleware:
             return
 
         path = str(scope.get("path", ""))
-        expensive = path in {"/api/v1/analysis", "/api/v1/analysis/model", "/api/v1/simulate", "/api/v1/simulate/model", "/api/v1/simulate/temporal", "/api/v1/observations/prometheus", "/api/v1/diff", "/api/v1/cut-sets"}
+        expensive = path in {"/api/v1/analysis", "/api/v1/analysis/model", "/api/v1/simulate", "/api/v1/simulate/model", "/api/v1/simulate/temporal", "/api/v1/observations/prometheus", "/api/v1/simulate/monte-carlo", "/api/v1/diff", "/api/v1/cut-sets"}
         if expensive:
             async with self.lock:
                 if self.active_expensive >= MAX_CONCURRENT_EXPENSIVE_REQUESTS:
@@ -268,6 +274,15 @@ def create_app(model_path: str | Path, *, api_token: str | None = None) -> FastA
             raise HTTPException(status_code=413, detail=f"Scenario exceeds {MAX_API_SCENARIO_FAULTS} faults.")
         try:
             return simulation_engine().run(payload).to_dict()
+        except SimulationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/simulate/monte-carlo")
+    def simulate_monte_carlo(payload: MonteCarloSimulationRequest) -> dict[str, Any]:
+        _check_architecture_limits(payload.architecture, label="Submitted architecture")
+        try:
+            report = run_monte_carlo(payload.architecture, payload.request)
+            return report.model_dump(mode="json")
         except SimulationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
