@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { ChangeEvent } from 'react'
 import { Download, FileUp, Network, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { api } from '../lib/api'
 import type { Analysis, Architecture, FailureDomain, SimulationResult } from '../types'
@@ -14,7 +15,8 @@ function isArchitecture(value: unknown): value is Architecture {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
   const candidate = value as Record<string, unknown>
   return candidate.version === 1 && Array.isArray(candidate.components) && candidate.components.length > 0
-    && Array.isArray(candidate.dependency_groups) && Array.isArray(candidate.failure_domains)
+    && Array.isArray(candidate.dependency_groups)
+    && (candidate.failure_domains === undefined || Array.isArray(candidate.failure_domains))
 }
 
 function readDraft(base: Architecture): Architecture {
@@ -167,18 +169,19 @@ export function FailureDomainEditor({ architecture }: { architecture: Architectu
     setDomainId('')
   }
 
-  const importDraft = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const importDraft = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget
     const file = input.files?.[0]
     if (!file) return
     try {
       const parsed: unknown = JSON.parse(await file.text())
       if (!isArchitecture(parsed)) throw new Error('The selected JSON is not an ImpactGraph architecture model.')
-      const response = await api.analyzeModel(parsed)
-      persistDraft(parsed)
+      const normalized: Architecture = { ...parsed, failure_domains: parsed.failure_domains || [] }
+      const response = await api.analyzeModel(normalized)
+      persistDraft(normalized)
       setAnalysis(response)
-      setSelectedDomainId(parsed.failure_domains?.[0]?.id || '')
-      setSelectedComponentId(parsed.components[0]?.id || '')
+      setSelectedDomainId(normalized.failure_domains?.[0]?.id || '')
+      setSelectedComponentId(normalized.components[0]?.id || '')
       setNotice('Architecture imported and validated by the API. Changes remain a local draft.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not import architecture JSON.')
