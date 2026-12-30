@@ -148,7 +148,15 @@ def diff_architectures(
     domain_regressions = [item for item in domain_regression_results if item["change"] == "regression"]
     domain_improvements = [item for item in domain_regression_results if item["change"] == "improvement"]
     new_spofs = sorted(after_spofs - before_spofs)
-    resolved_spofs = sorted(before_spofs - after_spofs)
+    common_fault_targets = {
+        component_id
+        for component_id in common_components
+        if before_components[component_id]["kind"] != "capability"
+        and after_components[component_id]["kind"] != "capability"
+    }
+    # Removing a component is a structural change, not evidence that its
+    # former single-point dependency was made resilient.
+    resolved_spofs = sorted((before_spofs - after_spofs) & common_fault_targets)
     simulation_error = None
     if not simulation_comparison_supported:
         if not before_analysis["simulation_supported"] or not after_analysis["simulation_supported"]:

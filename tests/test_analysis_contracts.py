@@ -2,6 +2,7 @@ from pathlib import Path
 
 from impactgraph_resilience.analysis import analyze_architecture
 from impactgraph_resilience.contracts import evaluate_contracts
+from impactgraph_resilience.diff import diff_architectures
 from impactgraph_resilience.loader import load_policies, load_scenario
 from impactgraph_resilience.models import Architecture, PolicyFile, Scenario
 
@@ -69,3 +70,33 @@ def test_preexisting_unavailable_capability_is_not_misreported_as_single_point()
     result = analyze_architecture(architecture)
     assert result["single_points_of_failure"] == []
     assert result["summary"]["baseline_unavailable_critical_capabilities"] == 1
+
+
+def test_removing_a_single_point_component_is_not_reported_as_a_resilience_improvement():
+    before = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {"id": "database", "kind": "database"},
+            {"id": "checkout", "kind": "capability", "criticality": "critical"},
+        ],
+        "dependency_groups": [{
+            "id": "checkout-database",
+            "consumer": "checkout",
+            "providers": ["database"],
+            "mode": "all",
+        }],
+    })
+    after = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {"id": "checkout", "kind": "capability", "criticality": "critical"},
+        ],
+        "dependency_groups": [],
+    })
+
+    result = diff_architectures(before, after)
+
+    assert result["structural_changes"]["components"]["removed"] == ["database"]
+    assert result["resilience"]["resolved_single_points_of_failure"] == []
+    assert result["summary"]["resolved_single_points_of_failure"] == 0
+
