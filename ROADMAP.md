@@ -44,3 +44,12 @@ This roadmap distinguishes shipped functionality from ideas. A roadmap item is n
 - [ ] Complete cross-platform CI validation on Ubuntu, Windows, and macOS with Python 3.11–3.13 on the final release candidate; an independent semantics/security review also remains required for v1.0.
 - [x] Reproducible frontend lockfile and locked CI installation.
 - [x] Release workflow builds and attaches a separately versioned web workbench archive alongside the Python wheel and source distribution; actual 1.0 publication remains gated below.
+
+
+## Observability roadmap
+
+- [x] Conservative read-only Prometheus text snapshot parser with bounded input, explicit metric/state mapping, freshness checks, and stale/future/conflict/unsupported/unmapped reporting.
+- [x] Feed validated observed component states into client-supplied what-if simulations with explicit observed-baseline trace roots.
+- [ ] Live Prometheus scraping/polling with authentication, secure secret storage, retry/backoff, rate limits, tenancy isolation, and lifecycle management.
+- [ ] Prometheus query support for histograms, summaries, SLI/SLO calculations, latency distributions, throughput, saturation, and alert-rule evaluation.
+- [ ] Additional telemetry providers and a reviewed observation-adapter plugin contract.
