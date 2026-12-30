@@ -57,6 +57,10 @@ jobs:
           if event == "workflow_dispatch" and ref != "refs/heads/main":
               raise SystemExit("Manual releases must be dispatched from the main branch.")
           prerelease = bool(re.search(r"(?:a|b|rc)\d+$|\.dev\d+$", version, re.IGNORECASE))
+          classifiers = set(tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"].get("classifiers", []))
+          stable_classifier = "Development Status :: 5 - Production/Stable"
+          if not prerelease and stable_classifier not in classifiers:
+              raise SystemExit("Stable releases require the Production/Stable package classifier.")
           output = os.environ.get("GITHUB_OUTPUT")
           if not output:
               raise SystemExit("GITHUB_OUTPUT is unavailable; cannot pass release channel to publish job.")
