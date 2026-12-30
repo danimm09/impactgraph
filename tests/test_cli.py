@@ -311,3 +311,57 @@ def test_observe_prometheus_command_rejects_malformed_snapshot(tmp_path: Path):
     result = runner.invoke(app, ["observe-prometheus", "--model", str(MODEL), str(snapshot)])
     assert result.exit_code == 2
     assert "Prometheus snapshot import failed" in result.stdout
+
+
+
+def test_simulate_observed_command_uses_saved_prometheus_observation_report(tmp_path: Path):
+    scenario_path = tmp_path / "observed-scenario.yaml"
+    scenario_path.write_text(
+        """
+version: 1
+scenario:
+  id: observed-cli
+faults: []
+""",
+        encoding="utf-8",
+    )
+    observation_path = tmp_path / "observations.json"
+    observation_path.write_text(json.dumps({
+        "version": 1,
+        "components": {
+            "payment-primary": {
+                "state": "UNAVAILABLE",
+                "metric": "up",
+                "value": 0,
+                "timestamp_ms": 1700000000000,
+                "age_ms": 0,
+            },
+        },
+    }), encoding="utf-8")
+    output = tmp_path / "out" / "result.json"
+    result = runner.invoke(app, [
+        "simulate-observed",
+        "--model", str(MODEL),
+        str(scenario_path),
+        "--observations", str(observation_path),
+        "--output", str(output),
+    ])
+    assert result.exit_code == 0, result.stdout
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["states"]["payment-primary"] == "UNAVAILABLE"
+    assert any(event["policy"] == "observed_baseline" for event in report["trace"])
+
+
+def test_simulate_observed_command_rejects_unknown_component_ids(tmp_path: Path):
+    scenario_path = tmp_path / "scenario.yaml"
+    scenario_path.write_text("scenario: {id: unknown}\nfaults: []\n", encoding="utf-8")
+    observation_path = tmp_path / "observations.json"
+    observation_path.write_text(json.dumps({
+        "components": {"not-a-component": {"state": "UNAVAILABLE"}},
+    }), encoding="utf-8")
+    result = runner.invoke(app, [
+        "simulate-observed", "--model", str(MODEL),
+        str(scenario_path), "--observations", str(observation_path),
+    ])
+    assert result.exit_code == 2
+    assert "Observed states reference unknown component" in result.stdout
