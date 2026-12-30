@@ -1,15 +1,16 @@
 """ImpactGraph Resilience: deterministic architecture failure simulation."""
 
-__version__ = "0.3.0a1"
-
 from .analysis import analyze_architecture
-from .diff import diff_architectures
 from .cut_sets import find_minimal_cut_sets
+from .diff import diff_architectures
 from .loader import load_architecture, load_policies, load_scenario
 from .models import Architecture, Scenario, State
 from .simulation import SimulationEngine
 
+__version__ = "0.3.0a3"
+
 __all__ = [
     "Architecture", "Scenario", "State", "SimulationEngine",
-    "analyze_architecture", "diff_architectures", "find_minimal_cut_sets", "load_architecture", "load_scenario", "load_policies",
+    "analyze_architecture", "diff_architectures", "find_minimal_cut_sets",
+    "load_architecture", "load_scenario", "load_policies",
 ]
