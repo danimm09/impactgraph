@@ -14,3 +14,4 @@ include THREAT_MODEL.md
 include CITATION.cff
 include RELEASE_AUDIT_0.3.0a1.md
 include RELEASE_CHECKLIST_0.3.0a1.md
+include RELEASE_CHECKLIST_0.3.0a3.md

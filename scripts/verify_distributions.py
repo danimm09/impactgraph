@@ -10,6 +10,15 @@ from tarfile import open as open_tar
 from zipfile import ZipFile
 
 
+REQUIRED_SDIST_ROOT_FILES = (
+    "pyproject.toml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "CITATION.cff",
+    "RELEASE_CHECKLIST_0.3.0a3.md",
+)
+
 REQUIRED_PACKAGE_FILES = (
     "impactgraph_resilience/__init__.py",
     "impactgraph_resilience/cli.py",
@@ -59,6 +68,14 @@ def verify_sdist(path: Path, expected_version: str) -> None:
             )
         root_dir = next(iter(root_dirs))
         project_files = [name for name in names if name == f"{root_dir}/pyproject.toml"]
+        missing_docs = [
+            item for item in REQUIRED_SDIST_ROOT_FILES
+            if f"{root_dir}/{item}" not in names
+        ]
+        if missing_docs:
+            raise SystemExit(
+                f"Source distribution is missing required project documentation: {missing_docs}"
+            )
         if missing:
             raise SystemExit(f"Source distribution is missing required package files: {missing}")
         if len(metadata_paths) != 1:
