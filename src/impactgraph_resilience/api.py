@@ -27,7 +27,11 @@ from .loader import load_architecture
 from .models import Architecture, Scenario, State
 from .simulation import SimulationEngine, SimulationError
 from .temporal import TemporalScenario, TemporalSimulationEngine
-from .observability import PrometheusObservationMapping, observe_prometheus_snapshot
+from .observability import (
+    MAX_OBSERVATION_TIMESTAMP_MS,
+    PrometheusObservationMapping,
+    observe_prometheus_snapshot,
+)
 
 API_VERSION = __version__
 MAX_API_BODY_BYTES = 2 * 1024 * 1024
@@ -57,7 +61,7 @@ class PrometheusObservationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     architecture: Architecture
     exposition: str = Field(max_length=MAX_API_BODY_BYTES)
-    observed_at_ms: int | None = Field(default=None, ge=0)
+    observed_at_ms: int | None = Field(default=None, ge=0, le=MAX_OBSERVATION_TIMESTAMP_MS)
     mapping: PrometheusObservationMapping | None = None
 
 
