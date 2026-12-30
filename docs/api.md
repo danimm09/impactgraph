@@ -17,6 +17,9 @@ Interactive OpenAPI documentation is available at `http://127.0.0.1:8000/docs` i
 | `GET` | `/api/v1/analysis` | Structural findings, isolated component outages, and declared failure-domain outage analysis. |
 | `GET` | `/api/v1/components/{component_id}` | Component details, its dependency groups, and modeled consumers. |
 | `POST` | `/api/v1/simulate` | Strictly validated deterministic scenario. |
+| `POST` | `/api/v1/simulate/temporal` | Bounded deterministic fault/recovery timeline. |
+| `POST` | `/api/v1/analysis/model` | Analyze a client-supplied architecture draft without changing the server model. |
+| `POST` | `/api/v1/simulate/model` | Simulate a scenario against a client-supplied architecture draft. |
 | `POST` | `/api/v1/diff` | Structural and common single-fault comparison of two architecture models. |
 | `POST` | `/api/v1/cut-sets?max_order=3&max_scenarios=2000&max_combinations=20000` | Bounded enumeration of minimal component-failure sets for critical capabilities. |
 
@@ -87,17 +90,43 @@ Architecture responses include `provenance` and optional `evidence` on each depe
 
 ## Temporal simulation
 
-\`POST /api/v1/simulate/temporal\` accepts a temporal scenario with a bounded
+POST /api/v1/simulate/temporal accepts a temporal scenario with a bounded
 duration, sample interval, and inject/recover events. A target may be a component,
-a failure domain, or a dependency edge using \`target_type: "dependency_edge"\`
-and \`target: "group_id::provider_id"\`.
+a failure domain, or a dependency edge using target_type = "dependency_edge"
+and target = "group_id::provider_id".
+
+Example request:
+
+~~~json
+{
+  "version": 1,
+  "scenario": { "id": "payment-recovery", "name": "Payment provider recovery" },
+  "duration_ms": 60000,
+  "sample_interval_ms": 1000,
+  "events": [
+    {
+      "at_ms": 5000,
+      "action": "inject",
+      "target_type": "component",
+      "target": "payment-primary",
+      "state": "UNAVAILABLE"
+    },
+    {
+      "at_ms": 25000,
+      "action": "recover",
+      "target_type": "component",
+      "target": "payment-primary"
+    }
+  ]
+}
+~~~
 
 The response contains state snapshots at regular sample points and exact event
 timestamps, plus milliseconds spent in each state by component. Recoveries must
-match active injected faults. The endpoint uses the same state engine as
-\`POST /api/v1/simulate\`; it does not simulate performance, latency, retries,
-circuit breakers, or queue dynamics.
-
+match active injected faults. The endpoint uses the same deterministic state
+engine as POST /api/v1/simulate; it does not simulate performance, latency,
+retries, circuit breakers, or queue dynamics. The schema is published as
+schemas/temporal.schema.json.
 
 ## Client-supplied architecture drafts
 
