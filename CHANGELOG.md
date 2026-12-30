@@ -2,6 +2,20 @@
 
 All notable changes to ImpactGraph Resilience are documented here.
 
+## [0.3.0a3] - 2026-12-30
+
+### Fixed
+- Align the built distribution version with the public module/CLI version and enforce the invariant in CI and the tagged release workflow.
+- Preserve the existing Python and frontend quality gates while documenting the exact remaining release requirements.
+
+### Added
+- Tagged release workflow with version/tag validation, Python tests, lint, dependency audit, generated-schema verification, wheel resource checks, and an installed-wheel smoke test.
+- Automated GitHub prerelease publication from verified artifacts after all release checks pass.
+- A release checklist for the current alpha candidate.
+
+### Release gate
+- Frontend release builds require a committed npm lockfile and use `npm ci`; the release workflow fails closed if the lockfile is missing.
+
 ## [0.3.0a1] - 2026-12-26
 
 ### Added
