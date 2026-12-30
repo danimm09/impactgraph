@@ -44,6 +44,7 @@ MAX_API_FAILURE_DOMAINS = 5_000
 MAX_API_SCENARIO_FAULTS = 100
 MAX_CONCURRENT_EXPENSIVE_REQUESTS = 2
 BODY_READ_TIMEOUT_SECONDS = 10.0
+BODY_READ_TOTAL_TIMEOUT_SECONDS = 30.0
 
 
 class DiffRequest(BaseModel):
@@ -97,15 +98,22 @@ class RequestGuardMiddleware:
                 self.active_expensive += 1
 
         try:
-            headers = {key.lower(): value for key, value in scope.get("headers", [])}
-            raw_length = headers.get(b"content-length")
-            if raw_length:
-                try:
-                    declared_length = int(raw_length)
-                except ValueError:
+            content_lengths = [
+                value for key, value in scope.get("headers", [])
+                if key.lower() == b"content-length"
+            ]
+            if len(content_lengths) > 1:
+                response = JSONResponse({"detail": "Multiple Content-Length headers are not allowed."}, status_code=400)
+                await response(scope, receive, send)
+                return
+            declared_length: int | None = None
+            if content_lengths:
+                raw_length = content_lengths[0]
+                if not raw_length.isdigit():
                     response = JSONResponse({"detail": "Invalid Content-Length header."}, status_code=400)
                     await response(scope, receive, send)
                     return
+                declared_length = int(raw_length)
                 if declared_length > MAX_API_BODY_BYTES:
                     response = JSONResponse({"detail": "Request body exceeds the 2 MiB API limit."}, status_code=413)
                     await response(scope, receive, send)
@@ -113,11 +121,24 @@ class RequestGuardMiddleware:
 
             buffered: list[dict[str, Any]] = []
             total = 0
+            loop = asyncio.get_running_loop()
+            body_deadline = loop.time() + BODY_READ_TOTAL_TIMEOUT_SECONDS
             while True:
+                remaining = body_deadline - loop.time()
+                if remaining <= 0:
+                    response = JSONResponse({"detail": "Total request body read deadline exceeded."}, status_code=408)
+                    await response(scope, receive, send)
+                    return
                 try:
-                    message = await asyncio.wait_for(receive(), timeout=BODY_READ_TIMEOUT_SECONDS)
+                    message = await asyncio.wait_for(
+                        receive(),
+                        timeout=min(BODY_READ_TIMEOUT_SECONDS, remaining),
+                    )
                 except asyncio.TimeoutError:
-                    response = JSONResponse({"detail": "Timed out while reading request body."}, status_code=408)
+                    response = JSONResponse(
+                        {"detail": "Request body read timed out (idle or total deadline)."},
+                        status_code=408,
+                    )
                     await response(scope, receive, send)
                     return
                 buffered.append(message)
@@ -131,6 +152,14 @@ class RequestGuardMiddleware:
                         break
                 elif message.get("type") == "http.disconnect":
                     return
+
+            if declared_length is not None and total != declared_length:
+                response = JSONResponse(
+                    {"detail": "Request body length does not match Content-Length."},
+                    status_code=400,
+                )
+                await response(scope, receive, send)
+                return
 
             replay_index = 0
 

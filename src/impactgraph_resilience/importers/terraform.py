@@ -16,6 +16,7 @@ from ..loader import ModelLoadError
 from ..models import Architecture, Component
 
 MAX_TERRAFORM_JSON_BYTES = 10 * 1024 * 1024
+MAX_TERRAFORM_JSON_DEPTH = 100
 MAX_RESOURCES = 10_000
 
 
@@ -50,6 +51,33 @@ def _resource_kind(resource_type: str) -> str:
     if any(token in value for token in ("dns", "route53_record", "cloudflare_record")):
         return "external"
     return "other"
+
+
+def _check_json_nesting(raw: str, source: Path) -> None:
+    """Reject excessively nested JSON before the recursive standard-library parser sees it."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for character in raw:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == "\\\\":
+                escaped = True
+            elif character == '"':
+                in_string = False
+            continue
+        if character == '"':
+            in_string = True
+        elif character in "{[":
+            depth += 1
+            if depth > MAX_TERRAFORM_JSON_DEPTH:
+                raise ModelLoadError(
+                    f"Terraform JSON {source} exceeds maximum nesting depth "
+                    f"{MAX_TERRAFORM_JSON_DEPTH}"
+                )
+        elif character in "}]":
+            depth = max(0, depth - 1)
 
 
 def _root_module(document: dict[str, Any]) -> dict[str, Any]:
@@ -99,8 +127,10 @@ def inspect_terraform(path: str | Path) -> tuple[Architecture, dict[str, Any]]:
             raise ModelLoadError(
                 f"Terraform JSON exceeds the {MAX_TERRAFORM_JSON_BYTES}-byte input limit"
             )
+        raw = source.read_text(encoding="utf-8")
+        _check_json_nesting(raw, source)
         document = json.loads(
-            source.read_text(encoding="utf-8"),
+            raw,
             object_pairs_hook=_unique_object,
         )
     except ModelLoadError:
@@ -109,6 +139,10 @@ def inspect_terraform(path: str | Path) -> tuple[Architecture, dict[str, Any]]:
         raise ModelLoadError(f"Terraform JSON {source} must be UTF-8 encoded") from exc
     except json.JSONDecodeError as exc:
         raise ModelLoadError(f"Invalid Terraform JSON at line {exc.lineno}, column {exc.colno}") from exc
+    except RecursionError as exc:
+        raise ModelLoadError(
+            f"Terraform JSON {source} exceeds the parser's maximum recursion depth"
+        ) from exc
     except ValueError as exc:
         raise ModelLoadError(f"Invalid Terraform JSON: {exc}") from exc
     except OSError as exc:

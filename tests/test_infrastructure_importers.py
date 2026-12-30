@@ -317,3 +317,26 @@ def test_importer_plugin_rejects_duplicate_entry_point_names(tmp_path: Path, mon
     )
     with pytest.raises(ModelLoadError, match="Multiple installed plugins"):
         inspect_importer("duplicate-fixture", source)
+
+
+def test_terraform_import_rejects_json_exceeding_structural_nesting_limit(tmp_path: Path):
+    source = tmp_path / "deeply-nested.json"
+    nested = "[" * 110 + "0" + "]" * 110
+    source.write_text(
+        '{"planned_values":{"root_module":{"resources":[],"ignored":' + nested + "}}}",
+        encoding="utf-8",
+    )
+    with pytest.raises(ModelLoadError, match="maximum nesting depth"):
+        inspect_terraform(source)
+
+
+def test_terraform_import_rejects_parser_recursion_errors_as_model_load_errors(tmp_path: Path):
+    source = tmp_path / "parser-depth.json"
+    nested = "[" * 2_000 + "0" + "]" * 2_000
+    source.write_text(
+        '{"planned_values":{"root_module":{"resources":[],"ignored":' + nested + "}}}",
+        encoding="utf-8",
+    )
+    with pytest.raises(ModelLoadError, match="maximum nesting depth|maximum recursion depth"):
+        inspect_terraform(source)
+

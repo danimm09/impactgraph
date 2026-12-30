@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -422,3 +423,70 @@ def test_api_monte_carlo_endpoint_enforces_sample_step_budget():
     })
     assert response.status_code == 400
     assert "total sample steps" in response.json()["detail"]
+
+
+def test_api_request_guard_enforces_total_body_deadline_for_slow_drip(monkeypatch):
+    from impactgraph_resilience import api as api_module
+
+    monkeypatch.setattr(api_module, "BODY_READ_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(api_module, "BODY_READ_TOTAL_TIMEOUT_SECONDS", 0.02)
+
+    invoked = False
+    sent = []
+    calls = 0
+
+    async def app(scope, receive, send):
+        nonlocal invoked
+        invoked = True
+
+    async def receive():
+        nonlocal calls
+        calls += 1
+        await asyncio.sleep(0.009)
+        return {"type": "http.request", "body": b"x", "more_body": True}
+
+    async def send(message):
+        sent.append(message)
+
+    middleware = api_module.RequestGuardMiddleware(app)
+    asyncio.run(middleware(
+        {"type": "http", "method": "POST", "path": "/api/v1/simulate", "headers": []},
+        receive,
+        send,
+    ))
+
+    response_start = next(message for message in sent if message["type"] == "http.response.start")
+    assert response_start["status"] == 408
+    assert calls >= 2
+    assert invoked is False
+
+
+def test_api_request_guard_rejects_mismatched_and_duplicate_content_length():
+    from impactgraph_resilience import api as api_module
+
+    async def exercise(headers, body):
+        sent = []
+
+        async def app(scope, receive, send):
+            raise AssertionError("The application must not receive an invalid HTTP body.")
+
+        async def receive():
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        async def send(message):
+            sent.append(message)
+
+        await api_module.RequestGuardMiddleware(app)(
+            {"type": "http", "method": "POST", "path": "/api/v1/simulate", "headers": headers},
+            receive,
+            send,
+        )
+        return next(message for message in sent if message["type"] == "http.response.start")["status"]
+
+    assert asyncio.run(exercise([(b"content-length", b"2")], b"x")) == 400
+    assert asyncio.run(exercise([
+        (b"content-length", b"1"),
+        (b"content-length", b"1"),
+    ], b"x")) == 400
+    assert asyncio.run(exercise([(b"content-length", b"-1")], b"")) == 400
+
