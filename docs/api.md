@@ -97,3 +97,19 @@ timestamps, plus milliseconds spent in each state by component. Recoveries must
 match active injected faults. The endpoint uses the same state engine as
 \`POST /api/v1/simulate\`; it does not simulate performance, latency, retries,
 circuit breakers, or queue dynamics.
+
+
+## Client-supplied architecture drafts
+
+The workbench can analyze and simulate an edited model without changing the
+architecture loaded when the API process started:
+
+- \`POST /api/v1/analysis/model\` accepts an architecture document.
+- \`POST /api/v1/simulate/model\` accepts \`{"architecture": ..., "scenario": ...}\`.
+
+Both routes enforce the same request-body and model-size limits as the default
+API. Draft analysis results and simulation-engine indexes are memoized in
+separate eight-entry LRU caches keyed by canonical serialized architecture
+content. This is bounded response/index reuse, not an incremental graph
+algorithm. Drafts remain client-local unless explicitly sent to this local API;
+the server's configured architecture is never overwritten by these endpoints.
