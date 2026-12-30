@@ -252,8 +252,8 @@ def test_importer_registry_exposes_builtins_and_rejects_unknown_name(tmp_path: P
 
 
 def test_importer_plugin_entry_point_accepts_an_importer_class(tmp_path: Path, monkeypatch):
-    from impactgraph_resilience.importers import inspect_importer
     from impactgraph_resilience.importers import base as importer_base
+    from impactgraph_resilience.importers import inspect_importer
 
     source = tmp_path / "source.txt"
     source.write_text("fixture", encoding="utf-8")
@@ -280,8 +280,8 @@ def test_importer_plugin_entry_point_accepts_an_importer_class(tmp_path: Path, m
 
 
 def test_importer_plugin_rejects_an_invalid_contract(tmp_path: Path, monkeypatch):
-    from impactgraph_resilience.importers import inspect_importer
     from impactgraph_resilience.importers import base as importer_base
+    from impactgraph_resilience.importers import inspect_importer
 
     source = tmp_path / "source.txt"
     source.write_text("fixture", encoding="utf-8")
@@ -298,8 +298,8 @@ def test_importer_plugin_rejects_an_invalid_contract(tmp_path: Path, monkeypatch
 
 
 def test_importer_plugin_rejects_duplicate_entry_point_names(tmp_path: Path, monkeypatch):
-    from impactgraph_resilience.importers import inspect_importer
     from impactgraph_resilience.importers import base as importer_base
+    from impactgraph_resilience.importers import inspect_importer
 
     source = tmp_path / "source.txt"
     source.write_text("fixture", encoding="utf-8")
