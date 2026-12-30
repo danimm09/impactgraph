@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 import random
+import re
 
 from pydantic import Field, field_validator, model_validator
 
@@ -13,10 +14,11 @@ MAX_MONTE_CARLO_TRIALS = 500
 MAX_MONTE_CARLO_SAMPLE_STEPS = 50_000
 MAX_MONTE_CARLO_COMPONENT_SAMPLE_WORK = 2_000_000
 MAX_MONTE_CARLO_PROFILES = 2_000
+MAX_MONTE_CARLO_SYSTEM_COMPONENTS = 10_000
 
 
 class ComponentReliabilityProfile(StrictModel):
-    component_id: str = Field(min_length=1, max_length=256)
+    component_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")
     failure_rate_per_hour: float = Field(ge=0, le=10_000)
     repair_time_hours: float = Field(gt=0, le=8_760)
 
@@ -35,17 +37,28 @@ class MonteCarloRequest(StrictModel):
     trials: int = Field(default=100, ge=2, le=MAX_MONTE_CARLO_TRIALS)
     seed: int = Field(default=1, ge=0, le=4_294_967_295)
     profiles: list[ComponentReliabilityProfile] = Field(default_factory=list, max_length=MAX_MONTE_CARLO_PROFILES)
-    system_component_ids: list[str] = Field(default_factory=list, max_length=MAX_MONTE_CARLO_PROFILES)
+    system_component_ids: list[str] = Field(default_factory=list, max_length=MAX_MONTE_CARLO_SYSTEM_COMPONENTS)
+
+    @field_validator("horizon_hours")
+    @classmethod
+    def validate_finite_horizon(cls, value: float) -> float:
+        if not math.isfinite(value):
+            raise ValueError("horizon_hours must be finite")
+        return value
 
     @model_validator(mode="after")
     def validate_unique_profiles_and_system_ids(self) -> MonteCarloRequest:
         profile_ids = [profile.component_id for profile in self.profiles]
         if len(profile_ids) != len(set(profile_ids)):
             raise ValueError("Reliability profiles must have unique component IDs.")
-        if len(self.system_component_ids) != len(set(self.system_component_ids)):
-            raise ValueError("System component IDs must be unique.")
-        if any(not component_id.strip() for component_id in self.system_component_ids):
+        normalized_system_ids = [component_id.strip() for component_id in self.system_component_ids]
+        if any(not component_id for component_id in normalized_system_ids):
             raise ValueError("System component IDs must not be blank.")
+        if any(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]*", component_id) is None for component_id in normalized_system_ids):
+            raise ValueError("System component IDs must use the architecture identifier character set.")
+        if len(normalized_system_ids) != len(set(normalized_system_ids)):
+            raise ValueError("System component IDs must be unique after whitespace normalization.")
+        object.__setattr__(self, "system_component_ids", normalized_system_ids)
         return self
 
 
