@@ -25,7 +25,6 @@ from .loader import load_architecture
 from .models import Architecture, Scenario
 from .simulation import SimulationEngine, SimulationError
 from .temporal import TemporalScenario, TemporalSimulationEngine
-from .temporal import TemporalScenario, TemporalSimulationEngine
 
 API_VERSION = __version__
 MAX_API_BODY_BYTES = 2 * 1024 * 1024
@@ -206,13 +205,6 @@ def create_app(model_path: str | Path, *, api_token: str | None = None) -> FastA
             raise HTTPException(status_code=413, detail=f"Scenario exceeds {MAX_API_SCENARIO_FAULTS} faults.")
         try:
             return simulation_engine().run(payload).to_dict()
-        except SimulationError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    @app.post("/api/v1/simulate/temporal")
-    def simulate_temporal(payload: TemporalScenario) -> dict[str, Any]:
-        try:
-            return TemporalSimulationEngine(architecture).run(payload).to_dict()
         except SimulationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
