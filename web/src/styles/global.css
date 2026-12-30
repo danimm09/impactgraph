@@ -374,3 +374,5 @@ h2 { font: 650 13px Inter, ui-sans-serif, sans-serif; margin-bottom: 5px; color:
 .domain-simulation-summary { display: grid; gap: 9px; color: #dce7f5; font-size: 11px; }
 @media (max-width: 900px) { .domain-editor-grid { grid-template-columns: 1fr; } }
 @media (max-width: 620px) { .domain-card-fields { grid-template-columns: 1fr; } }
+
+.timeline-file-input { display: none; }
