@@ -7,6 +7,7 @@ point. We reject cycles and evaluate a DAG once, providers before consumers.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
