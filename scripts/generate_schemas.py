@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from impactgraph_resilience.models import Architecture, PolicyFile, Scenario
+from impactgraph_resilience.temporal import TemporalScenario
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIR = ROOT / "schemas"
@@ -13,6 +14,7 @@ SCHEMA_MODELS = [
     ("architecture.schema.json", Architecture),
     ("scenario.schema.json", Scenario),
     ("resilience.schema.json", PolicyFile),
+    ("temporal.schema.json", TemporalScenario),
 ]
 
 
