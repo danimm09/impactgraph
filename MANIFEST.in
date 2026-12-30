@@ -12,7 +12,4 @@ include src/impactgraph_resilience/py.typed
 recursive-include src/impactgraph_resilience/resources *.yaml *.json
 include THREAT_MODEL.md
 include CITATION.cff
-include RELEASE_AUDIT_0.3.0a1.md
-include RELEASE_CHECKLIST_0.3.0a1.md
-include RELEASE_CHECKLIST_0.3.0a3.md
 include RELEASE_CHECKLIST_1.0.0.md

@@ -183,3 +183,25 @@ def test_makefile_uses_the_same_coverage_gate_and_locked_frontend_install():
     assert "cd web && npm ci" in makefile
     assert "cd web && npm install" not in makefile
 
+
+def test_source_distribution_excludes_superseded_alpha_release_documents():
+    root = Path(__file__).resolve().parents[1]
+    manifest = (root / "MANIFEST.in").read_text(encoding="utf-8").splitlines()
+
+    assert "include RELEASE_CHECKLIST_1.0.0.md" in manifest
+    assert "include RELEASE_CHECKLIST_0.3.0a1.md" not in manifest
+    assert "include RELEASE_CHECKLIST_0.3.0a3.md" not in manifest
+    assert "include RELEASE_AUDIT_0.3.0a1.md" not in manifest
+
+
+def test_readme_relative_markdown_links_resolve_to_repository_files():
+    root = Path(__file__).resolve().parents[1]
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    targets = re.findall(r"\\]\(([^)]+)\\)", readme)
+
+    for target in targets:
+        target = target.split("#", 1)[0].strip()
+        if not target or target.startswith(("https://", "http://", "mailto:")):
+            continue
+        assert (root / target).is_file(), f"README link does not resolve: {target}"
+
