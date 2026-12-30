@@ -23,7 +23,6 @@ from .cut_sets import find_minimal_cut_sets
 from .diff import diff_architectures
 from .graph import find_cycles
 from .importers import available_importers, inspect_docker_compose, inspect_importer
-from .models import State
 from .loader import (
     ModelLoadError,
     load_architecture,
@@ -31,6 +30,7 @@ from .loader import (
     load_scenario,
     load_temporal_scenario,
 )
+from .models import State
 from .reporters import (
     analysis_markdown,
     diff_markdown,
