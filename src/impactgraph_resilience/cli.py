@@ -636,8 +636,6 @@ def simulate_timeline(
     _write_or_print(rendered, output)
 
 
-@app.command("simulate-timeline")
-
 def _write_or_print(content: str, output: Path | None) -> None:
     if output:
         output.parent.mkdir(parents=True, exist_ok=True)
