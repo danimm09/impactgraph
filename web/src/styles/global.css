@@ -307,3 +307,18 @@ h2 { font: 650 13px Inter, ui-sans-serif, sans-serif; margin-bottom: 5px; color:
   .timeline-list-row { align-items: flex-start; flex-direction: column; }
   .timeline-list-actions { justify-content: flex-start; }
 }
+
+
+.timeline-additional { display: grid; gap: 9px; border: 1px solid #2a3b54; border-radius: 8px; padding: 11px; background: rgba(15,27,43,.55); }
+.timeline-additional-heading, .timeline-additional-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.timeline-additional-heading strong, .timeline-additional-title strong { color: #dce7f5; font-size: 11px; }
+.timeline-additional-row { display: grid; gap: 9px; padding: 10px 0 2px; border-top: 1px solid #27364d; }
+.timeline-additional-row label { display: grid; gap: 5px; color: #aab8cc; font-size: 10px; }
+.timeline-additional-row input, .timeline-additional-row select {
+  min-width: 0; width: 100%; min-height: 34px; box-sizing: border-box;
+  border: 1px solid #34445f; border-radius: 6px; padding: 7px 9px;
+  background: #101a2a; color: #e2eaf5; font: 10px Inter, system-ui, sans-serif;
+}
+.timeline-additional-row input:focus, .timeline-additional-row select:focus { outline: 2px solid rgba(84,203,187,.3); border-color: #54cbbb; }
+.timeline-additional-row .timeline-field-row { grid-template-columns: repeat(3,minmax(0,1fr)); }
+@media (max-width: 560px) { .timeline-additional-row .timeline-field-row { grid-template-columns: 1fr; } }
