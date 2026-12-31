@@ -25,13 +25,20 @@ item is verified on the exact commit proposed for release.
 
 ## Correctness, security, and quality gates
 
-Latest verified pre-release CI evidence: commit `53f44266949719ff159065252dd19ac5b4846f22`, GitHub Actions run [52950145744](https://github.com/danimm09/impactgraph/actions/runs/52950145744), with all 11 jobs successful (9 Python OS/version cells, frontend, and clean-runner distribution installation). This is CI evidence for that exact commit, not a substitute for the independent review or final tagged-release checks.
+Latest verified release-candidate CI evidence: candidate head
+`18080dd891f7a18967e9cb845e313ede5fbe3227`, GitHub Actions run
+[52962879688](https://github.com/danimm09/impactgraph/actions/runs/52962879688).
+All 11 jobs passed: all nine Ubuntu/Windows/macOS × Python 3.11/3.12/3.13
+matrix cells, the frontend audit/tests/type-check/build job, and the separate
+clean-runner wheel/source-distribution installation job. This evidence is
+specific to the candidate head; it is not a substitute for independent semantic
+and security reviews, repository governance changes, or final tag/release checks.
 
 - [x] All 9 Python OS/version matrix cells pass: Ubuntu, Windows, macOS ×
       Python 3.11, 3.12, and 3.13.
 - [x] Frontend audit, tests, type-check, and production build pass.
 - [x] Python coverage remains at least 85%; Ruff, pip-audit, and generated-schema
-      checks pass on the verified pre-release commit.
+      checks pass on the verified release-candidate head.
 - [x] Wheel and source distribution pass content verification and isolated
       installation/CLI smoke tests on a separate clean runner.
 - [ ] Web workbench archive is built from the same tag and passes import, tests,
