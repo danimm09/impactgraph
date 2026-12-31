@@ -48,10 +48,19 @@ The following capabilities are implemented in the current release-candidate bran
 
 These are not new product features. They are required proof and governance before calling the project stable.
 
-- [ ] All nine Python OS/version matrix cells pass on the exact final commit: Ubuntu, Windows, and macOS × Python 3.11, 3.12, and 3.13.
-- [ ] Frontend audit, tests, type-check, and production build pass on the exact final commit.
-- [ ] Python coverage remains at least 85%; Ruff, dependency audit, and generated-schema checks pass.
-- [ ] Wheel and source distribution pass content verification and isolated installation/CLI smoke tests.
+Latest verified release-candidate CI evidence: candidate head
+`18080dd891f7a18967e9cb845e313ede5fbe3227`, GitHub Actions run
+[52962879688](https://github.com/danimm09/impactgraph/actions/runs/52962879688).
+All 11 jobs passed: all nine Ubuntu/Windows/macOS × Python 3.11/3.12/3.13
+matrix cells, the frontend audit/tests/type-check/build job, and the separate
+clean-runner wheel/source-distribution installation job. This evidence is
+specific to the candidate head; it is not a substitute for independent semantic
+and security reviews, repository governance changes, or final tag/release checks.
+
+- [x] All nine Python OS/version matrix cells pass on candidate head `18080dd891f7a18967e9cb845e313ede5fbe3227`: Ubuntu, Windows, and macOS × Python 3.11, 3.12, and 3.13.
+- [x] Frontend audit, tests, type-check, and production build pass on candidate head `18080dd891f7a18967e9cb845e313ede5fbe3227`.
+- [x] Python coverage remains at least 85%; Ruff, dependency audit, and generated-schema checks pass on the candidate head.
+- [x] Wheel and source distribution pass content verification and isolated installation/CLI smoke tests on a separate clean runner.
 - [ ] The web workbench archive is built from the same release candidate and its tests, type-check, and production build pass.
 - [ ] Every advertised capability has an end-to-end example and documented assumptions.
 - [ ] An independent reviewer checks propagation semantics, failure-domain correlation, temporal ordering, importer assumptions, cut-set completeness, and Monte Carlo interpretation.
