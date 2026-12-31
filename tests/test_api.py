@@ -1,7 +1,7 @@
 import asyncio
 from pathlib import Path
 
-from fastapi.testclient import TestClient
+from tests_helpers.asgi_client import SyncASGITestClient as TestClient
 
 from impactgraph_resilience.api import create_app
 

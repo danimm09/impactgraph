@@ -70,6 +70,7 @@ impactgraph_resilience = ["py.typed", "resources/examples/ecommerce/*.yaml", "re
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = ["integration: tests that cross package boundaries", "slow: performance or stress tests"]
+filterwarnings = ["error::starlette.exceptions.StarletteDeprecationWarning"]
 
 [tool.ruff]
 line-length = 100

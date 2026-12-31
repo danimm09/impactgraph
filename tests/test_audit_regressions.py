@@ -309,7 +309,7 @@ def test_analysis_skips_components_outside_critical_capability_closure():
 
 
 def test_api_can_serve_cyclic_model_for_inspection(tmp_path: Path):
-    from fastapi.testclient import TestClient
+    from tests_helpers.asgi_client import SyncASGITestClient as TestClient
 
     from impactgraph_resilience.api import create_app
 

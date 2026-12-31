@@ -6,7 +6,7 @@ import tomllib
 from pathlib import Path
 
 import yaml
-from fastapi.testclient import TestClient
+from tests_helpers.asgi_client import SyncASGITestClient as TestClient
 
 from impactgraph_resilience import __version__
 from impactgraph_resilience.analysis import analyze_architecture

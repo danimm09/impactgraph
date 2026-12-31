@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi.testclient import TestClient
+from tests_helpers.asgi_client import SyncASGITestClient as TestClient
 
 from impactgraph_resilience.api import create_app
 from impactgraph_resilience.cut_sets import find_minimal_cut_sets
