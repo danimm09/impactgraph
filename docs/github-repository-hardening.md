@@ -1,8 +1,15 @@
 # GitHub repository hardening
 
-ImpactGraph's source and CI can be hardened in code, but the settings below are repository-administration controls and must be enabled in GitHub Settings.
+ImpactGraph's source and CI can be hardened in code, but some controls are repository-administration settings. The current state below was checked against GitHub on 2026-12-31.
 
 ## Protect main
+
+### Current verified state
+
+The active repository ruleset `Protect main — ImpactGraph` targets `~DEFAULT_BRANCH` (currently `main`) and has no bypass actors. It requires pull requests, one approving review, dismissal of stale approvals, approval of the latest push, and resolution of review conversations. It also blocks branch deletion and non-fast-forward updates. The eleven required CI status checks are **not yet configured** in this ruleset; the branch-up-to-date requirement is also not confirmed. Do not treat this ruleset as complete until those conditions are added and verified.
+
+A required independent approval means the PR author cannot approve their own changes. A reviewer who did not implement the core engine must be available before this PR can merge.
+
 
 In **Settings → Branches → Add branch protection rule** (or the repository's ruleset UI), target main and enable:
 
@@ -24,7 +31,7 @@ In **Settings → Branches → Add branch protection rule** (or the repository's
 - Block force pushes and branch deletion.
 - Do not allow bypass of the required checks for routine changes.
 
-Because ImpactGraph is currently maintained by one owner, decide deliberately whether to require an independent approving review. A required approval that the only maintainer cannot provide can block every merge; status checks and PR-only changes are the minimum baseline.
+The current ruleset requires one approval. Keep this requirement for the 1.0 readiness PR and arrange a qualified reviewer; do not approve the PR using the author's own account.
 
 ## Private vulnerability reporting
 
