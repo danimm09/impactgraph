@@ -1,12 +1,12 @@
 name: Bug report
-description: Report an incorrect model validation or simulation result.
+description: Report an incorrect model validation, simulation, import, API, or workbench result.
 labels: [bug]
 body:
   - type: textarea
     id: expected
     attributes:
       label: Expected behavior
-      description: Include expected component states and dependency semantics.
+      description: Include expected component states, dependency semantics, or expected UI/API behavior.
     validations:
       required: true
   - type: textarea
@@ -19,13 +19,44 @@ body:
     id: reproduction
     attributes:
       label: Minimal reproduction
-      description: Paste a minimal architecture and scenario. Remove secrets and sensitive topology data.
+      description: Paste a minimal architecture and scenario, importer input, or API request. Remove secrets and sensitive topology data.
       render: yaml
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: ImpactGraph version
+      label: ImpactGraph version or commit
     validations:
       required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Ubuntu
+        - Windows
+        - macOS
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: python
+    attributes:
+      label: Python version
+      options:
+        - "3.11"
+        - "3.12"
+        - "3.13"
+        - Not applicable
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and command
+      description: Include the exact command and the smallest useful traceback or API response. Never paste credentials.
+      render: shell
+    validations:
+      required: false

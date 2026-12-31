@@ -6,7 +6,7 @@ install:
 	uv sync --extra web --extra dev
 
 test:
-	uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=75
+	uv run pytest --cov=impactgraph_resilience --cov-report=term-missing --cov-fail-under=85
 
 lint:
 	uv run ruff check src tests
@@ -29,7 +29,7 @@ demo:
 	uv run impactgraph simulate --model examples/ecommerce/impactgraph.yaml --scenario examples/ecommerce/scenarios/payment-provider-outage.yaml
 
 web-install:
-	cd web && npm install
+	cd web && npm ci
 
 web-test:
 	cd web && npm run test

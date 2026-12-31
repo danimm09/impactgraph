@@ -47,7 +47,7 @@ The supported policy set is not globally monotonic. A consumer can be `DEGRADED`
 
 Each trace item has a stable event identifier, component, previous/final state, contributing dependency group, providers, applied policy, cause-event references, and root-fault identifiers. Root causes from initial component states are labeled `initial:<component>`; injected faults use `fault:<target_type>:<target>`.
 
-Trace entries represent causal contributions, not only state transitions. A group can therefore be recorded even when another group already caused an equally severe state. This preserves multiple explanations for the same final component state.
+Trace entries represent group contributions, not only state transitions. A group can therefore be recorded even when another group already caused an equally severe state. Weaker group contributions remain visible locally but are not propagated as causes of a component state they did not worsen; a stronger contribution replaces weaker root causes, while equally severe groups remain independent explanations. Declared non-healthy initial states are retained as root causes, and an observed state replaces the declared baseline for that component. A directly injected fault becomes a root when it raises the component above its declared/observed baseline; a second fault at that same raised severity is retained as an independent cause, but a fault no stronger than the baseline is not. This preserves overlapping failure-domain and component causes without attributing weaker conditions to a more severe final state.
 
 ## Failure-domain analysis
 
@@ -66,10 +66,12 @@ This is exhaustive for modeled single-component failures only. It is not a proof
 `impactgraph diff` compares component and dependency-group structure, then compares common critical capabilities under:
 
 - Isolated `UNAVAILABLE` faults for common modeled components that can affect critical capabilities.
-- Outages for every explicitly declared failure-domain label present in either architecture. A label absent from one side is a no-op outage on that side, allowing newly introduced correlated failure exposure to be detected.
+- Outages for failure-domain IDs present in both architectures. Failure-domain IDs added or removed on only one side are listed under `uncompared_failure_domains`; the engine does not invent an outage result for a domain that does not exist in one of the models. Review these structural changes separately before interpreting the resilience comparison.
 - The modeled single-point-of-failure sets.
 
-The comparison reports component-fault regressions/improvements separately from failure-domain regressions/improvements. Provider and tag list order is normalized, so order-only changes do not create false structural diffs. The comparison is not a complete equivalence proof: added/removed critical capabilities, arbitrary multi-fault combinations, temporal behavior, and changes whose domain labels have been renamed are not proven equivalent.
+Before comparing injected faults, the diff also compares baseline states for every critical capability present in both models. A newly added unavailable dependency can therefore be reported as a baseline regression even when its component ID did not exist in the previous model. Baseline improvements and regressions are reported separately from hypothetical component- and failure-domain-outage outcomes. Added or removed critical capabilities are disclosed as structural changes but are not treated as directly comparable targets.
+
+The comparison reports component-fault regressions/improvements separately from failure-domain regressions/improvements. Provider and tag list order is normalized, so order-only changes do not create false structural diffs. The comparison is not a complete equivalence proof: added/removed critical capabilities, arbitrary multi-fault combinations, temporal behavior, and changes whose domain labels have been renamed are not proven equivalent. Component-level single-point-of-failure summary changes are also projected onto critical capabilities present in both versions, so adding or removing a target capability alone cannot be presented as a resolved or newly introduced component SPOF.
 
 ## Complexity and limits
 

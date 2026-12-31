@@ -7,12 +7,13 @@ point. We reject cycles and evaluate a DAG once, providers before consumers.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
 from .graph import topological_providers_first
 from .indexing import ArchitectureIndex
-from .models import Architecture, DependencyGroup, Scenario, State, worse_state
+from .models import STATE_RANK, Architecture, DependencyGroup, Scenario, State, worse_state
 
 
 @dataclass(frozen=True)
@@ -119,9 +120,13 @@ class SimulationEngine:
 
     @staticmethod
     def _evaluate_group(
-        group: DependencyGroup, states: dict[str, State]
+        group: DependencyGroup, states: dict[str, State],
+        failed_edges: set[tuple[str, str]] | frozenset[tuple[str, str]] = frozenset(),
     ) -> tuple[State, str, str, tuple[str, ...]]:
-        provider_states = {provider: states[provider] for provider in group.providers}
+        provider_states = {
+            provider: State.UNAVAILABLE if (group.id, provider) in failed_edges else states[provider]
+            for provider in group.providers
+        }
         healthy_count = sum(state == State.HEALTHY for state in provider_states.values())
         available_count = sum(state != State.UNAVAILABLE for state in provider_states.values())
         non_healthy = tuple(sorted(
@@ -171,7 +176,23 @@ class SimulationEngine:
             return State.HEALTHY
         raise SimulationError(f"Unsupported dependency policy: {policy}")
 
-    def run(self, scenario: Scenario) -> SimulationResult:
+    def run(
+        self,
+        scenario: Scenario,
+        *,
+        dependency_edge_faults: set[tuple[str, str]] | frozenset[tuple[str, str]] | None = None,
+        initial_states: Mapping[str, State | str] | None = None,
+    ) -> SimulationResult:
+        active_edge_faults = frozenset(dependency_edge_faults or ())
+        known_edges = {
+            (group.id, provider)
+            for group in self.architecture.dependency_groups
+            for provider in group.providers
+        }
+        unknown_edges = sorted(active_edge_faults - known_edges)
+        if unknown_edges:
+            labels = [f"{group_id}::{provider_id}" for group_id, provider_id in unknown_edges]
+            raise SimulationError(f"Scenario references unknown dependency edge(s): {', '.join(labels)}")
         effective_domains = self.index.effective_domains_by_component
         known_domains = set(self.index.failure_domains) | {
             domain for domains in effective_domains.values() for domain in domains
@@ -187,13 +208,37 @@ class SimulationEngine:
                        *(f"failure_domain:{item}" for item in unknown_domains)]
             raise SimulationError(f"Scenario references unknown target(s): {', '.join(unknown)}")
 
-        states: dict[str, State] = {
+        declared_states = {
             component.id: State(component.initial_state) for component in self.architecture.components
         }
+        observed_states: dict[str, State] = {}
+        if initial_states is not None:
+            unknown_observations = sorted(set(initial_states) - set(self.components))
+            if unknown_observations:
+                raise SimulationError(
+                    "Observed states reference unknown component(s): "
+                    + ", ".join(unknown_observations)
+                )
+            try:
+                observed_states = {
+                    component_id: State(state)
+                    for component_id, state in initial_states.items()
+                }
+            except ValueError as exc:
+                raise SimulationError(str(exc)) from exc
+        states: dict[str, State] = {**declared_states, **observed_states}
         trace: list[PropagationEvent] = []
         injected: list[str] = []
         event_ids_by_component: dict[str, list[str]] = {key: [] for key in self.components}
         roots_by_component: dict[str, set[str]] = {key: set() for key in self.components}
+        for component_id, state in states.items():
+            if state != State.HEALTHY:
+                root_id = (
+                    f"observation:component:{component_id}"
+                    if component_id in observed_states
+                    else f"initial:{component_id}"
+                )
+                roots_by_component[component_id].add(root_id)
         sequence = 0
 
         def next_event_id() -> str:
@@ -201,6 +246,31 @@ class SimulationEngine:
             sequence += 1
             return f"event-{sequence:05d}"
 
+        for component_id, observed_state in sorted(observed_states.items()):
+            declared_state = declared_states[component_id]
+            root_id = f"observation:component:{component_id}"
+            event_id = f"observation-event:component:{component_id}"
+            trace.append(PropagationEvent(
+                event_id=event_id,
+                iteration=0,
+                component=component_id,
+                previous_state=declared_state.name,
+                new_state=observed_state.name,
+                dependency_group=None,
+                providers=(),
+                policy="observed_baseline",
+                explanation="Component baseline state supplied by an explicit external observation snapshot.",
+                root_fault_ids=(root_id,) if observed_state != State.HEALTHY else (),
+                contribution_state=observed_state.name,
+            ))
+            event_ids_by_component[component_id].append(event_id)
+            if observed_state != State.HEALTHY:
+                roots_by_component[component_id].add(root_id)
+
+        for group_id, provider_id in sorted(active_edge_faults):
+            injected.append(f"dependency_edge:{group_id}::{provider_id}")
+
+        pre_fault_states = dict(states)
         for fault in sorted(scenario.faults, key=lambda item: (item.target_type, item.target)):
             if fault.target_type == "component":
                 targets = [fault.target]
@@ -211,10 +281,11 @@ class SimulationEngine:
                 )
             injected.append(f"{fault.target_type}:{fault.target}")
             root_id = f"fault:{fault.target_type}:{fault.target}"
+            fault_state = State(fault.state)
             for target in targets:
                 old = states[target]
-                new = worse_state(old, State(fault.state))
-                roots_by_component[target].add(root_id)
+                new = worse_state(old, fault_state)
+                # A stronger direct cause replaces weaker baseline/fault causes.
                 if new != old:
                     event_id = next_event_id()
                     trace.append(PropagationEvent(
@@ -228,8 +299,33 @@ class SimulationEngine:
                         policy="injected",
                         explanation=f"{fault.reason} (target: {fault.target_type}:{fault.target})",
                         root_fault_ids=(root_id,),
-                        contribution_state=new.name,
+                        contribution_state=fault_state.name,
                     ))
+                    roots_by_component[target] = {root_id}
+                    event_ids_by_component[target] = [event_id]
+                # A same-severity fault is an independent root only when an
+                # earlier scenario fault has already raised the state above
+                # its declared/observed baseline. Repeating the baseline state
+                # does not manufacture a new cause.
+                elif (
+                    fault_state == old
+                    and STATE_RANK[old] > STATE_RANK[pre_fault_states[target]]
+                ):
+                    event_id = next_event_id()
+                    trace.append(PropagationEvent(
+                        event_id=event_id,
+                        iteration=0,
+                        component=target,
+                        previous_state=old.name,
+                        new_state=new.name,
+                        dependency_group=None,
+                        providers=(),
+                        policy="injected",
+                        explanation=f"{fault.reason} (target: {fault.target_type}:{fault.target})",
+                        root_fault_ids=(root_id,),
+                        contribution_state=fault_state.name,
+                    ))
+                    roots_by_component[target].add(root_id)
                     event_ids_by_component[target].append(event_id)
                 states[target] = new
 
@@ -244,16 +340,24 @@ class SimulationEngine:
             groups = sorted(self.groups_by_consumer.get(component_id, []), key=lambda item: item.id)
             current = base_states[component_id]
             for group in groups:
-                contribution, explanation, policy, providers = self._evaluate_group(group, states)
+                contribution, explanation, policy, providers = self._evaluate_group(
+                    group, states, active_edge_faults
+                )
                 candidate = worse_state(current, contribution)
                 if contribution != State.HEALTHY:
                     cause_events = sorted({
                         event_id for provider in providers
                         for event_id in event_ids_by_component[provider]
                     })
-                    root_faults = sorted({
+                    root_fault_set = {
                         root for provider in providers for root in roots_by_component[provider]
-                    })
+                    }
+                    root_fault_set.update(
+                        f"fault:dependency_edge:{group.id}::{provider}"
+                        for provider in providers
+                        if (group.id, provider) in active_edge_faults
+                    )
+                    root_faults = sorted(root_fault_set)
                     if not root_faults:
                         root_faults = sorted({f"initial:{provider}" for provider in providers})
                     event_id = next_event_id()
@@ -271,8 +375,15 @@ class SimulationEngine:
                         root_fault_ids=tuple(root_faults),
                         contribution_state=contribution.name,
                     ))
-                    event_ids_by_component[component_id].append(event_id)
-                    roots_by_component[component_id].update(root_faults)
+                    # Stronger contributions replace weaker causes; equally
+                    # severe groups remain independent explanations. Weaker
+                    # contributions stay visible locally but are not propagated.
+                    if STATE_RANK[contribution] > STATE_RANK[current]:
+                        event_ids_by_component[component_id] = [event_id]
+                        roots_by_component[component_id] = set(root_faults)
+                    elif STATE_RANK[contribution] == STATE_RANK[current]:
+                        event_ids_by_component[component_id].append(event_id)
+                        roots_by_component[component_id].update(root_faults)
                 current = candidate
             states[component_id] = current
 

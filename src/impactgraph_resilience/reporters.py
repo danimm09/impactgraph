@@ -10,10 +10,19 @@ def to_json(data: Any, *, pretty: bool = True) -> str:
     return json.dumps(data, indent=2 if pretty else None, sort_keys=True, ensure_ascii=False)
 
 
+def _markdown_text(value: Any) -> str:
+    """Render one untrusted value as inert, single-line Markdown text."""
+    normalized = " ".join(str(value).split())
+    escaped = html.escape(normalized, quote=False)
+    for character in ("~", "\\", chr(96), "*", "_", "{", "}", "[", "]", "(", ")", "#", "+", "-", ".", "!", "|", ">"):
+        escaped = escaped.replace(character, "\\" + character)
+    return escaped
+
+
 def simulation_markdown(data: dict[str, Any]) -> str:
     summary = data["summary"]
     lines = [
-        f"# Simulation: {data['scenario']['name']}", "",
+        f"# Simulation: {_markdown_text(data['scenario']['name'])}", "",
         f"- Scenario ID: `{data['scenario']['id']}`",
         f"- Components: **{summary['component_count']}**",
         f"- Affected: **{summary['affected_count']}**",
@@ -29,7 +38,7 @@ def simulation_markdown(data: dict[str, Any]) -> str:
         for event in data["trace"]:
             lines.append(
                 f"- Iteration {event['iteration']}: `{event['component']}` "
-                f"{event['previous_state']} → **{event['new_state']}** — {event['explanation']}"
+                f"{event['previous_state']} → **{event['new_state']}** — {_markdown_text(event['explanation'])}"
             )
     lines += ["", "> Results describe the supplied model and configured assumptions; they are not production observations.", ""]
     return "\n".join(lines)
@@ -50,31 +59,41 @@ def analysis_markdown(data: dict[str, Any]) -> str:
         lines.append("No findings were produced by the configured checks.")
     for finding in data["findings"]:
         lines += [
-            f"### [{finding['severity'].upper()}] {finding['title']}", "",
-            finding["description"], "",
+            f"### [{_markdown_text(finding['severity']).upper()}] {_markdown_text(finding['title'])}", "",
+            _markdown_text(finding["description"]), "",
             f"**Affected:** {', '.join(f'`{item}`' for item in finding['affected_components'])}", "",
-            f"**Recommendation:** {finding['recommendation']}", "",
+            f"**Recommendation:** {_markdown_text(finding['recommendation'])}", "",
         ]
     lines += ["## Assumptions", ""]
-    lines.extend(f"- {item}" for item in data["assumptions"])
+    lines.extend(f"- {_markdown_text(item)}" for item in data["assumptions"])
     lines.append("")
     return "\n".join(lines)
 
 
 def to_html(data: dict[str, Any]) -> str:
     """Render a self-contained, safely escaped simulation report."""
-    scenario = html.escape(data["scenario"]["name"])
+    scenario = html.escape(str(data["scenario"]["name"]), quote=True)
+    scenario_id = html.escape(str(data["scenario"]["id"]), quote=True)
+    valid_states = {"healthy", "degraded", "unavailable"}
     cards = "".join(
-        f'<tr><td>{html.escape(component)}</td><td class="{state.lower()}">{state}</td></tr>'
+        (
+            f"<tr><td>{html.escape(str(component), quote=True)}</td>"
+            f'<td class="{str(state).lower() if str(state).lower() in valid_states else "unknown"}">'
+            f"{html.escape(str(state), quote=True)}</td></tr>"
+        )
         for component, state in sorted(data["states"].items())
     )
     traces = "".join(
-        f"<li><strong>{html.escape(event['component'])}</strong>: "
-        f"{event['previous_state']} → <strong>{event['new_state']}</strong> — "
-        f"{html.escape(event['explanation'])}</li>"
+        f"<li><strong>{html.escape(str(event['component']), quote=True)}</strong>: "
+        f"{html.escape(str(event['previous_state']), quote=True)} → "
+        f"<strong>{html.escape(str(event['new_state']), quote=True)}</strong> — "
+        f"{html.escape(str(event['explanation']), quote=True)}</li>"
         for event in data["trace"]
     ) or "<li>No state transitions were required.</li>"
-    summary = data["summary"]
+    summary = {
+        key: html.escape(str(value), quote=True)
+        for key, value in data["summary"].items()
+    }
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ImpactGraph report — {scenario}</title>
@@ -87,7 +106,7 @@ body{{max-width:980px;margin:48px auto;padding:0 24px}}h1{{font-size:2rem}}.mute
 @media(max-width:650px){{.cards{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
 </style></head><body>
 <p class="muted">IMPACTGRAPH / SIMULATION REPORT</p><h1>{scenario}</h1>
-<p class="muted">Scenario ID: {html.escape(data['scenario']['id'])}</p>
+<p class="muted">Scenario ID: {scenario_id}</p>
 <div class="cards"><div class="card">Components<strong>{summary['component_count']}</strong></div>
 <div class="card">Affected<strong>{summary['affected_count']}</strong></div>
 <div class="card">Degraded<strong>{summary['degraded_count']}</strong></div>
@@ -140,6 +159,8 @@ def diff_markdown(data: dict[str, Any]) -> str:
         f"- Added failure domains: **{summary['added_failure_domains']}**",
         f"- Removed failure domains: **{summary['removed_failure_domains']}**",
         f"- Changed failure domains: **{summary['changed_failure_domains']}**",
+        f"- Baseline resilience regressions: **{summary.get('baseline_resilience_regressions', 0)}**",
+        f"- Baseline resilience improvements: **{summary.get('baseline_resilience_improvements', 0)}**",
         f"- Resilience regressions: **{summary['resilience_regressions']}**",
         f"- Resilience improvements: **{summary['resilience_improvements']}**",
         f"- Failure-domain regressions: **{summary.get('failure_domain_regressions', 0)}**",
@@ -173,7 +194,20 @@ def diff_markdown(data: dict[str, Any]) -> str:
         lines.append("- None")
     lines += ["", "## Resilience changes", ""]
     if not resilience["simulation_comparison_supported"]:
-        lines.append(f"Simulation comparison was not supported: {resilience['simulation_error']}")
+        lines.append(f"Simulation comparison was not supported: {_markdown_text(resilience['simulation_error'])}")
+    for heading, key in (
+        ("Baseline critical-capability regressions", "baseline_regressions"),
+        ("Baseline critical-capability improvements", "baseline_improvements"),
+    ):
+        lines += [f"### {heading}"]
+        for item in resilience.get(key, []):
+            lines.append(
+                f"- `{item['capability']}`: "
+                f"{item['before_state']} → **{item['after_state']}**"
+            )
+        if not resilience.get(key):
+            lines.append("- None")
+        lines.append("")
     for heading, key in (("Regressions", "regressions"), ("Improvements", "improvements")):
         lines += [f"### {heading}"]
         for item in resilience[key]:
@@ -195,5 +229,17 @@ def diff_markdown(data: dict[str, Any]) -> str:
         if not resilience.get(key):
             lines.append("- None")
         lines.append("")
-    lines += ["## Assumptions", "", *[f"- {item}" for item in data["assumptions"]], ""]
+    uncompared = resilience.get("uncompared_failure_domains", {})
+    added_uncompared = uncompared.get("added_in_after", [])
+    removed_uncompared = uncompared.get("removed_from_after", [])
+    lines += [
+        "### Failure-domain comparison scope",
+        f"- Shared failure domains compared: **{resilience.get('compared_failure_domains', 0)}**",
+        "- Added domains not compared: "
+        + (", ".join(f"`{item}`" for item in added_uncompared) or "None"),
+        "- Removed domains not compared: "
+        + (", ".join(f"`{item}`" for item in removed_uncompared) or "None"),
+        "",
+    ]
+    lines += ["## Assumptions", "", *[f"- {_markdown_text(item)}" for item in data["assumptions"]], ""]
     return "\n".join(lines)

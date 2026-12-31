@@ -1,0 +1,40 @@
+name: Feature request
+description: Propose a capability or workflow that improves architecture resilience analysis.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: Who encounters this problem, and in what architecture or workflow?
+      placeholder: As a platform engineer, I need to...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the observable behavior, inputs, and expected outputs.
+    validations:
+      required: true
+  - type: textarea
+    id: semantics
+    attributes:
+      label: Modeling and semantic implications
+      description: Could this change dependency policies, state propagation, failure-domain assumptions, API contracts, or statistical interpretation?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Mention existing commands, workarounds, or simpler approaches you considered.
+    validations:
+      required: false
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope boundaries
+      description: Clarify what this proposal should not claim or attempt to do.
+    validations:
+      required: false

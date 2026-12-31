@@ -7,24 +7,35 @@ also require a bearer token.
 from __future__ import annotations
 
 import asyncio
+import json
 import secrets
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.responses import JSONResponse
+
+from impactgraph_resilience import __version__
 
 from .analysis import analyze_architecture
 from .cut_sets import find_minimal_cut_sets
 from .diff import diff_architectures
 from .loader import load_architecture
-from .models import Architecture, Scenario
+from .models import Architecture, Scenario, State
+from .observability import (
+    MAX_OBSERVATION_TIMESTAMP_MS,
+    PrometheusObservationMapping,
+    observe_prometheus_snapshot,
+)
+from .reliability import MonteCarloRequest, run_monte_carlo
 from .simulation import SimulationEngine, SimulationError
+from .temporal import TemporalScenario, TemporalSimulationEngine
 
-API_VERSION = "0.3.0a1"
+API_VERSION = __version__
 MAX_API_BODY_BYTES = 2 * 1024 * 1024
 MAX_API_COMPONENTS = 2_500
 MAX_API_DEPENDENCY_GROUPS = 10_000
@@ -33,12 +44,34 @@ MAX_API_FAILURE_DOMAINS = 5_000
 MAX_API_SCENARIO_FAULTS = 100
 MAX_CONCURRENT_EXPENSIVE_REQUESTS = 2
 BODY_READ_TIMEOUT_SECONDS = 10.0
+BODY_READ_TOTAL_TIMEOUT_SECONDS = 30.0
 
 
 class DiffRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     before: Architecture
     after: Architecture
+
+
+class ModelSimulationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    architecture: Architecture
+    scenario: Scenario
+    observed_states: dict[str, State] = Field(default_factory=dict, max_length=MAX_API_COMPONENTS)
+
+
+class MonteCarloSimulationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    architecture: Architecture
+    request: MonteCarloRequest
+
+
+class PrometheusObservationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    architecture: Architecture
+    exposition: str = Field(max_length=MAX_API_BODY_BYTES)
+    observed_at_ms: int | None = Field(default=None, ge=0, le=MAX_OBSERVATION_TIMESTAMP_MS)
+    mapping: PrometheusObservationMapping | None = None
 
 
 class RequestGuardMiddleware:
@@ -55,7 +88,7 @@ class RequestGuardMiddleware:
             return
 
         path = str(scope.get("path", ""))
-        expensive = path in {"/api/v1/analysis", "/api/v1/simulate", "/api/v1/diff", "/api/v1/cut-sets"}
+        expensive = path in {"/api/v1/analysis", "/api/v1/analysis/model", "/api/v1/simulate", "/api/v1/simulate/model", "/api/v1/simulate/temporal", "/api/v1/observations/prometheus", "/api/v1/simulate/monte-carlo", "/api/v1/diff", "/api/v1/cut-sets"}
         if expensive:
             async with self.lock:
                 if self.active_expensive >= MAX_CONCURRENT_EXPENSIVE_REQUESTS:
@@ -65,15 +98,22 @@ class RequestGuardMiddleware:
                 self.active_expensive += 1
 
         try:
-            headers = {key.lower(): value for key, value in scope.get("headers", [])}
-            raw_length = headers.get(b"content-length")
-            if raw_length:
-                try:
-                    declared_length = int(raw_length)
-                except ValueError:
+            content_lengths = [
+                value for key, value in scope.get("headers", [])
+                if key.lower() == b"content-length"
+            ]
+            if len(content_lengths) > 1:
+                response = JSONResponse({"detail": "Multiple Content-Length headers are not allowed."}, status_code=400)
+                await response(scope, receive, send)
+                return
+            declared_length: int | None = None
+            if content_lengths:
+                raw_length = content_lengths[0]
+                if not raw_length.isdigit():
                     response = JSONResponse({"detail": "Invalid Content-Length header."}, status_code=400)
                     await response(scope, receive, send)
                     return
+                declared_length = int(raw_length)
                 if declared_length > MAX_API_BODY_BYTES:
                     response = JSONResponse({"detail": "Request body exceeds the 2 MiB API limit."}, status_code=413)
                     await response(scope, receive, send)
@@ -81,11 +121,24 @@ class RequestGuardMiddleware:
 
             buffered: list[dict[str, Any]] = []
             total = 0
+            loop = asyncio.get_running_loop()
+            body_deadline = loop.time() + BODY_READ_TOTAL_TIMEOUT_SECONDS
             while True:
+                remaining = body_deadline - loop.time()
+                if remaining <= 0:
+                    response = JSONResponse({"detail": "Total request body read deadline exceeded."}, status_code=408)
+                    await response(scope, receive, send)
+                    return
                 try:
-                    message = await asyncio.wait_for(receive(), timeout=BODY_READ_TIMEOUT_SECONDS)
+                    message = await asyncio.wait_for(
+                        receive(),
+                        timeout=min(BODY_READ_TIMEOUT_SECONDS, remaining),
+                    )
                 except asyncio.TimeoutError:
-                    response = JSONResponse({"detail": "Timed out while reading request body."}, status_code=408)
+                    response = JSONResponse(
+                        {"detail": "Request body read timed out (idle or total deadline)."},
+                        status_code=408,
+                    )
                     await response(scope, receive, send)
                     return
                 buffered.append(message)
@@ -99,6 +152,14 @@ class RequestGuardMiddleware:
                         break
                 elif message.get("type") == "http.disconnect":
                     return
+
+            if declared_length is not None and total != declared_length:
+                response = JSONResponse(
+                    {"detail": "Request body length does not match Content-Length."},
+                    status_code=400,
+                )
+                await response(scope, receive, send)
+                return
 
             replay_index = 0
 
@@ -136,6 +197,28 @@ class BearerTokenMiddleware:
                 await response(scope, receive, send)
                 return
         await self.app(scope, receive, send)
+
+
+def _architecture_cache_key(architecture: Architecture) -> str:
+    """Canonical serialized model key used by the bounded draft caches."""
+    return json.dumps(
+        architecture.model_dump(mode="json", exclude_none=False),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+@lru_cache(maxsize=8)
+def _cached_draft_analysis(architecture_json: str) -> dict[str, Any]:
+    architecture = Architecture.model_validate_json(architecture_json)
+    return analyze_architecture(architecture)
+
+
+@lru_cache(maxsize=8)
+def _cached_draft_simulation_engine(architecture_json: str) -> SimulationEngine:
+    architecture = Architecture.model_validate_json(architecture_json)
+    return SimulationEngine(architecture)
 
 
 def _check_architecture_limits(architecture: Architecture, *, label: str = "Architecture") -> None:
@@ -197,12 +280,64 @@ def create_app(model_path: str | Path, *, api_token: str | None = None) -> FastA
     def get_analysis() -> dict[str, Any]:
         return analysis_snapshot()
 
+    @app.post("/api/v1/analysis/model")
+    def analyze_model(payload: Architecture) -> dict[str, Any]:
+        _check_architecture_limits(payload, label="Submitted architecture")
+        try:
+            return _cached_draft_analysis(_architecture_cache_key(payload))
+        except (SimulationError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/simulate/model")
+    def simulate_model(payload: ModelSimulationRequest) -> dict[str, Any]:
+        _check_architecture_limits(payload.architecture, label="Submitted architecture")
+        if len(payload.scenario.faults) > MAX_API_SCENARIO_FAULTS:
+            raise HTTPException(status_code=413, detail=f"Scenario exceeds {MAX_API_SCENARIO_FAULTS} faults.")
+        try:
+            engine = _cached_draft_simulation_engine(_architecture_cache_key(payload.architecture))
+            return engine.run(payload.scenario, initial_states=payload.observed_states).to_dict()
+        except SimulationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.post("/api/v1/simulate")
     def simulate(payload: Scenario) -> dict[str, Any]:
         if len(payload.faults) > MAX_API_SCENARIO_FAULTS:
             raise HTTPException(status_code=413, detail=f"Scenario exceeds {MAX_API_SCENARIO_FAULTS} faults.")
         try:
             return simulation_engine().run(payload).to_dict()
+        except SimulationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/simulate/monte-carlo")
+    def simulate_monte_carlo(payload: MonteCarloSimulationRequest) -> dict[str, Any]:
+        _check_architecture_limits(payload.architecture, label="Submitted architecture")
+        try:
+            report = run_monte_carlo(payload.architecture, payload.request)
+            return report.model_dump(mode="json")
+        except SimulationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/observations/prometheus")
+    def observe_prometheus(payload: PrometheusObservationRequest) -> dict[str, Any]:
+        _check_architecture_limits(payload.architecture, label="Submitted architecture")
+        observed_at_ms = payload.observed_at_ms
+        if observed_at_ms is None:
+            observed_at_ms = time.time_ns() // 1_000_000
+        try:
+            report = observe_prometheus_snapshot(
+                payload.architecture,
+                payload.exposition,
+                observed_at_ms=observed_at_ms,
+                mapping=payload.mapping,
+            )
+            return report.model_dump(mode="json")
+        except (ValueError, SimulationError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/simulate/temporal")
+    def simulate_temporal(payload: TemporalScenario) -> dict[str, Any]:
+        try:
+            return TemporalSimulationEngine(architecture).run(payload).to_dict()
         except SimulationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
