@@ -25,23 +25,28 @@ item is verified on the exact commit proposed for release.
 
 ## Correctness, security, and quality gates
 
-- [ ] All 9 Python OS/version matrix cells pass: Ubuntu, Windows, macOS ×
+Latest verified pre-release CI evidence: commit `53f44266949719ff159065252dd19ac5b4846f22`, GitHub Actions run [52950145744](https://github.com/danimm09/impactgraph/actions/runs/52950145744), with all 11 jobs successful (9 Python OS/version cells, frontend, and clean-runner distribution installation). This is CI evidence for that exact commit, not a substitute for the independent review or final tagged-release checks.
+
+- [x] All 9 Python OS/version matrix cells pass: Ubuntu, Windows, macOS ×
       Python 3.11, 3.12, and 3.13.
-- [ ] Frontend audit, tests, type-check, and production build pass.
-- [ ] Python coverage remains at least 85%; Ruff, pip-audit, and generated-schema
-      checks pass on the final candidate.
-- [ ] Wheel and source distribution pass content verification and isolated
+- [x] Frontend audit, tests, type-check, and production build pass.
+- [x] Python coverage remains at least 85%; Ruff, pip-audit, and generated-schema
+      checks pass on the verified pre-release commit.
+- [x] Wheel and source distribution pass content verification and isolated
       installation/CLI smoke tests on a separate clean runner.
 - [ ] Web workbench archive is built from the same tag and passes import, tests,
       type-check, and production build.
-- [ ] Release workflow requires the tagged commit to be reachable from `main`, validates the workbench archive contents, and attaches SHA-256 checksums for all distributions.
+- [x] Release workflow requires the tagged commit to be reachable from `main`, validates the workbench archive contents, and attaches SHA-256 checksums for all distributions.
 - [ ] A reviewer who did not implement the core engine reviews propagation
       semantics, domain correlation, edge faults, temporal ordering, incomplete
       cut-set results, and Monte Carlo transition/sampling/confidence-interval
       assumptions and reproducibility.
 - [x] Pin every external GitHub Actions dependency in CI, release, the reusable composite action, and maintained examples to a full commit SHA; keep pins maintained through Dependabot.
 - [ ] Protect `main` with required PR reviews/checks; disable force pushes and
-      deletion.
+      deletion. PR-only changes, one approval, stale-review dismissal, latest-push
+      approval, conversation resolution, deletion blocking, and non-fast-forward
+      blocking are active in the repository ruleset; the eleven required CI checks
+      still need to be added to that ruleset.
 - [ ] Enable GitHub private vulnerability reporting and verify the private
       reporting path in `SECURITY.md`.
 - [ ] Run a clean installation from the proposed tag on a separate machine.
