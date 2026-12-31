@@ -25,6 +25,7 @@ All notable changes to ImpactGraph Resilience are documented here.
 - Require the release workflow's commit to be reachable from main and verify the packaged web archive with SHA-256 checksums.
 
 ### Fixed
+- Compare baseline states for shared critical capabilities in architecture diffs, surfacing regressions caused by newly added unavailable dependencies before fault scenarios are injected.
 - Weight Monte Carlo availability by elapsed time for partial final intervals and apply stochastic state transitions at interval boundaries rather than one sample early.
 - Preserve maximal independent root causes in propagation traces, including overlapping equal-severity faults; prevent ineffective or weaker causes from being reported as the reason for a worse state.
 - Compare component-level single-point-of-failure summaries only over critical capabilities present in both architectures, so adding or removing a target capability alone cannot masquerade as a resilience change.

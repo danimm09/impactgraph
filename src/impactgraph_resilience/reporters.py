@@ -159,6 +159,8 @@ def diff_markdown(data: dict[str, Any]) -> str:
         f"- Added failure domains: **{summary['added_failure_domains']}**",
         f"- Removed failure domains: **{summary['removed_failure_domains']}**",
         f"- Changed failure domains: **{summary['changed_failure_domains']}**",
+        f"- Baseline resilience regressions: **{summary.get('baseline_resilience_regressions', 0)}**",
+        f"- Baseline resilience improvements: **{summary.get('baseline_resilience_improvements', 0)}**",
         f"- Resilience regressions: **{summary['resilience_regressions']}**",
         f"- Resilience improvements: **{summary['resilience_improvements']}**",
         f"- Failure-domain regressions: **{summary.get('failure_domain_regressions', 0)}**",
@@ -193,6 +195,19 @@ def diff_markdown(data: dict[str, Any]) -> str:
     lines += ["", "## Resilience changes", ""]
     if not resilience["simulation_comparison_supported"]:
         lines.append(f"Simulation comparison was not supported: {_markdown_text(resilience['simulation_error'])}")
+    for heading, key in (
+        ("Baseline critical-capability regressions", "baseline_regressions"),
+        ("Baseline critical-capability improvements", "baseline_improvements"),
+    ):
+        lines += [f"### {heading}"]
+        for item in resilience.get(key, []):
+            lines.append(
+                f"- `{item['capability']}`: "
+                f"{item['before_state']} → **{item['after_state']}**"
+            )
+        if not resilience.get(key):
+            lines.append("- None")
+        lines.append("")
     for heading, key in (("Regressions", "regressions"), ("Improvements", "improvements")):
         lines += [f"### {heading}"]
         for item in resilience[key]:

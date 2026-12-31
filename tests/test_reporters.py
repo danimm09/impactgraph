@@ -254,3 +254,41 @@ def test_diff_markdown_escapes_simulation_errors_and_assumptions():
     assert "\n# forged heading" not in rendered
     assert "\n## forged assumption" not in rendered
 
+def test_diff_markdown_displays_baseline_critical_capability_changes():
+    before = Architecture.model_validate({
+        "version": 1,
+        "components": [{
+            "id": "checkout",
+            "kind": "capability",
+            "criticality": "critical",
+        }],
+        "dependency_groups": [],
+    })
+    after = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {
+                "id": "checkout",
+                "kind": "capability",
+                "criticality": "critical",
+            },
+            {
+                "id": "database",
+                "kind": "database",
+                "initial_state": "UNAVAILABLE",
+            },
+        ],
+        "dependency_groups": [{
+            "id": "checkout-requires-database",
+            "consumer": "checkout",
+            "providers": ["database"],
+            "mode": "all",
+        }],
+    })
+
+    rendered = diff_markdown(diff_architectures(before, after))
+
+    assert "Baseline critical-capability regressions" in rendered
+    assert "`checkout`: HEALTHY → **UNAVAILABLE**" in rendered
+    assert "Baseline resilience regressions: **1**" in rendered
+

@@ -202,3 +202,96 @@ def test_adding_a_critical_capability_does_not_create_a_comparable_new_spof():
     assert result["resilience"]["new_single_points_of_failure"] == []
     assert result["summary"]["new_single_points_of_failure"] == 0
 
+def test_diff_detects_baseline_regression_from_a_new_unavailable_dependency():
+    before = Architecture.model_validate({
+        "version": 1,
+        "components": [{
+            "id": "checkout",
+            "kind": "capability",
+            "criticality": "critical",
+        }],
+        "dependency_groups": [],
+    })
+    after = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {
+                "id": "checkout",
+                "kind": "capability",
+                "criticality": "critical",
+            },
+            {
+                "id": "database",
+                "kind": "database",
+                "initial_state": "UNAVAILABLE",
+            },
+        ],
+        "dependency_groups": [{
+            "id": "checkout-requires-database",
+            "consumer": "checkout",
+            "providers": ["database"],
+            "mode": "all",
+        }],
+    })
+
+    result = diff_architectures(before, after)
+
+    assert result["resilience"]["baseline_regressions"] == [{
+        "capability": "checkout",
+        "before_state": "HEALTHY",
+        "after_state": "UNAVAILABLE",
+    }]
+    assert result["resilience"]["baseline_improvements"] == []
+    assert result["resilience"]["regressions"] == []
+    assert result["summary"]["baseline_resilience_regressions"] == 1
+
+
+def test_diff_detects_baseline_improvement_when_a_broken_dependency_is_removed():
+    before = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {
+                "id": "checkout",
+                "kind": "capability",
+                "criticality": "critical",
+            },
+            {
+                "id": "database",
+                "kind": "database",
+                "initial_state": "UNAVAILABLE",
+            },
+        ],
+        "dependency_groups": [{
+            "id": "checkout-requires-database",
+            "consumer": "checkout",
+            "providers": ["database"],
+            "mode": "all",
+        }],
+    })
+    after = Architecture.model_validate({
+        "version": 1,
+        "components": [
+            {
+                "id": "checkout",
+                "kind": "capability",
+                "criticality": "critical",
+            },
+            {
+                "id": "database",
+                "kind": "database",
+                "initial_state": "UNAVAILABLE",
+            },
+        ],
+        "dependency_groups": [],
+    })
+
+    result = diff_architectures(before, after)
+
+    assert result["resilience"]["baseline_regressions"] == []
+    assert result["resilience"]["baseline_improvements"] == [{
+        "capability": "checkout",
+        "before_state": "UNAVAILABLE",
+        "after_state": "HEALTHY",
+    }]
+    assert result["summary"]["baseline_resilience_improvements"] == 1
+

@@ -119,6 +119,8 @@ export interface ArchitectureDiff {
     simulation_comparison_supported: boolean
     single_point_comparison_supported: boolean
     simulation_error: string | null
+    baseline_regressions: Array<{ capability: string; before_state: State; after_state: State }>
+    baseline_improvements: Array<{ capability: string; before_state: State; after_state: State }>
     compared_failure_targets: number
     compared_failure_domains: number
     uncompared_failure_domains: {

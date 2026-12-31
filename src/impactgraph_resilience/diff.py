@@ -70,6 +70,26 @@ def diff_architectures(
     }
     common_caps = sorted(before_caps & after_caps)
     common_capability_ids = set(common_caps)
+    baseline_regressions: list[dict[str, str]] = []
+    baseline_improvements: list[dict[str, str]] = []
+    if simulation_comparison_supported:
+        before_baseline_states = before_analysis["baseline_critical_capability_states"]
+        after_baseline_states = after_analysis["baseline_critical_capability_states"]
+        for capability in common_caps:
+            before_state = before_baseline_states[capability]
+            after_state = after_baseline_states[capability]
+            if STATE_RANK[State.parse(after_state)] > STATE_RANK[State.parse(before_state)]:
+                baseline_regressions.append({
+                    "capability": capability,
+                    "before_state": before_state,
+                    "after_state": after_state,
+                })
+            elif STATE_RANK[State.parse(after_state)] < STATE_RANK[State.parse(before_state)]:
+                baseline_improvements.append({
+                    "capability": capability,
+                    "before_state": before_state,
+                    "after_state": after_state,
+                })
     # Component-level SPOF summaries must be projected onto capabilities that
     # exist on both sides. Otherwise deleting a critical capability would make
     # its former provider appear to have become resilient.
@@ -207,6 +227,8 @@ def diff_architectures(
             "simulation_comparison_supported": simulation_comparison_supported,
             "single_point_comparison_supported": single_point_comparison_supported,
             "simulation_error": simulation_error,
+            "baseline_regressions": baseline_regressions,
+            "baseline_improvements": baseline_improvements,
             "new_single_points_of_failure": new_spofs,
             "resolved_single_points_of_failure": resolved_spofs,
             "regressions": regressions,
@@ -232,6 +254,8 @@ def diff_architectures(
             "added_failure_domains": len(added_domains),
             "removed_failure_domains": len(removed_domains),
             "changed_failure_domains": len(changed_domains),
+            "baseline_resilience_regressions": len(baseline_regressions),
+            "baseline_resilience_improvements": len(baseline_improvements),
             "resilience_regressions": len(regressions),
             "resilience_improvements": len(improvements),
             "failure_domain_regressions": len(domain_regressions),
@@ -242,6 +266,7 @@ def diff_architectures(
         "assumptions": [
             "Resilience comparison injects one UNAVAILABLE component fault at a time into common modeled components that can reach a critical capability in either architecture.",
             "Only critical capabilities present in both models are compared for state regressions.",
+            "Baseline critical-capability states are compared separately from injected component and failure-domain outage outcomes.",
             "Single-point-of-failure comparison is derived from each model's declared critical capabilities.",
             "Failure-domain outage outcomes are compared by shared effective label; parent-domain outages affect all descendant memberships.",
             "Failure-domain hierarchy additions, removals, and parent changes are reported as structural changes.",
