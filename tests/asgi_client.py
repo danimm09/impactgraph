@@ -9,6 +9,7 @@ import httpx
 
 class SyncASGITestClient:
     """Issue synchronous test requests without Starlette TestClient's deprecated httpx adapter."""
+    __test__ = False
 
     def __init__(
         self,
